@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  # Base de datos PostgreSQL
+  postgres:
+    image: postgres:16-alpine
+    container_name: smartvolt_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: smartvolt
+      POSTGRES_USER: smartvolt
+      POSTGRES_PASSWORD: smartvolt123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Ejecuta automáticamente los scripts de esquema y datos al arrancar por primera vez
+      - ./sql:/docker-entrypoint-initdb.d
+    networks:
+      - smartvolt_network
+
+  # Backend de Spring Boot
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: smartvolt_backend
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/smartvolt
+      SPRING_DATASOURCE_USERNAME: smartvolt
+      SPRING_DATASOURCE_PASSWORD: smartvolt123
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_SHOW_SQL: "true"
+      SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.PostgreSQLDialect
+    depends_on:
+      - postgres
+    networks:
+      - smartvolt_network
+
+volumes:
+  postgres_data:
+
+networks:
+  smartvolt_network:
+    driver: bridge
