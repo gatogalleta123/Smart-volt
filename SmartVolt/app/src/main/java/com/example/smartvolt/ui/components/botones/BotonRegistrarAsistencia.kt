@@ -13,6 +13,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.smartvolt.ui.theme.Superficie
@@ -22,7 +23,8 @@ import com.example.smartvolt.ui.theme.TextoPrincipal
 fun BotonRegistrarAsistencia(
     texto: String = "Asistencia",
     onClick: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    icono: ImageVector = Icons.Filled.AccessTimeFilled
 ) {
     Button(
         onClick = onClick,
@@ -36,7 +38,7 @@ fun BotonRegistrarAsistencia(
         )
     ) {
         Icon(
-            imageVector = Icons.Filled.AccessTimeFilled,
+            imageVector = icono,
             contentDescription = null
         )
         Spacer(modifier = Modifier.width(12.dp))

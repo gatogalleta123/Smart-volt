@@ -1,0 +1,36 @@
+package com.example.smartvolt.model.navigation
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessTimeFilled
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.ui.graphics.vector.ImageVector
+
+/** Rutas del contenedor del supervisor (independientes de las del trabajador). */
+sealed class DestinosSupervisor(val ruta: String) {
+
+    object EscanerQr : DestinosSupervisor("sup_escaner_qr")
+
+    // Pestañas de la barra inferior
+    sealed class Inferior(
+        ruta: String,
+        val etiqueta: String,
+        val icono: ImageVector
+    ) : DestinosSupervisor(ruta) {
+        object Inicio : Inferior("sup_inicio", "Inicio", Icons.Filled.Home)
+        object Personal : Inferior("sup_personal", "Personal", Icons.Filled.Groups)
+        object Marcaje : Inferior("sup_marcaje", "Marcaje", Icons.Filled.AccessTimeFilled)
+        object Asistencia : Inferior("sup_asistencia", "Asistencia", Icons.Filled.CalendarMonth)
+        object Avisos : Inferior("sup_avisos", "Avisos", Icons.Filled.Notifications)
+    }
+}
+
+val destinosInferioresSupervisor = listOf(
+    DestinosSupervisor.Inferior.Inicio,
+    DestinosSupervisor.Inferior.Personal,
+    DestinosSupervisor.Inferior.Marcaje,
+    DestinosSupervisor.Inferior.Asistencia,
+    DestinosSupervisor.Inferior.Avisos
+)

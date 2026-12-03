@@ -1,5 +1,6 @@
 package com.example.smartvolt
 
+import com.example.smartvolt.ui.view.SupervisorContainerView
 import com.example.smartvolt.model.local.temporal.FotoTemporalStorage
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -42,6 +43,9 @@ class MainActivity : ComponentActivity() {
                         }
                         composable (route = Destinos.Home.ruta) {
                             MainContainerView()
+                        }
+                        composable(route = Destinos.HomeSupervisor.ruta) {
+                            SupervisorContainerView()
                         }
                     }
                 }
