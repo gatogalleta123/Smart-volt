@@ -8,6 +8,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -27,11 +28,13 @@ import androidx.navigation.navArgument
 import com.example.smartvolt.model.navigation.DestinosSupervisor
 import com.example.smartvolt.model.navigation.destinosInferioresSupervisor
 import com.example.smartvolt.model.navigation.rutasConBarraSupervisor
+import com.example.smartvolt.ui.components.encabezados.EncabezadoConVolver
 import com.example.smartvolt.ui.components.marcaje.PantallaEscanerQr
 import com.example.smartvolt.ui.components.navegacion.BarraNavegacionSmartVolt
 import com.example.smartvolt.ui.components.navegacion.ItemNavegacion
 import com.example.smartvolt.ui.theme.FondoPrincipal
 import com.example.smartvolt.ui.theme.TextoPrincipal
+
 
 private const val DURACION_TRANSICION_MS = 250
 
@@ -43,6 +46,7 @@ fun SupervisorContainerView() {
         destinosInferioresSupervisor.map { ItemNavegacion(it.ruta, it.etiqueta, it.icono) }
     }
 
+    /** Cambia de pestaña sin apilar pantallas. */
     fun irAPestana(ruta: String) {
         navController.navigate(ruta) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = false }
@@ -51,20 +55,21 @@ fun SupervisorContainerView() {
         }
     }
 
-    val abrirEscaner = {
-        navController.navigate(DestinosSupervisor.EscanerQr.ruta) { launchSingleTop = true }
+    /** Abre una pantalla apilada (se cierra con "volver"). */
+    fun abrir(ruta: String) {
+        navController.navigate(ruta) { launchSingleTop = true }
     }
 
+    val abrirEscaner = { abrir(DestinosSupervisor.EscanerQr.ruta) }
     val abrirDetalleTrabajador: (String) -> Unit = { id ->
-        navController.navigate(DestinosSupervisor.DetalleTrabajador.crearRuta(id)) {
-            launchSingleTop = true
-        }
+        abrir(DestinosSupervisor.DetalleTrabajador.crearRuta(id))
     }
+    val volver: () -> Unit = { navController.popBackStack() }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
-            // La barra se oculta con animación en las pantallas de detalle
+            // La barra se oculta con animación en las pantallas apiladas
             AnimatedVisibility(
                 visible = rutaActual == null || rutaActual in rutasConBarraSupervisor,
                 enter = slideInVertically { it } + fadeIn(),
@@ -85,21 +90,38 @@ fun SupervisorContainerView() {
             enterTransition = { fadeIn(tween(DURACION_TRANSICION_MS)) },
             exitTransition = { fadeOut(tween(DURACION_TRANSICION_MS)) }
         ) {
+            // ---------- Pestañas ----------
             composable(DestinosSupervisor.Inferior.Inicio.ruta) {
                 InicioSupervisorView(
                     onIrAAsistencia = { irAPestana(DestinosSupervisor.Inferior.Asistencia.ruta) },
                     onVerTodoElPersonal = { irAPestana(DestinosSupervisor.Inferior.Personal.ruta) },
                     onTrabajadorClick = abrirDetalleTrabajador,
-                    onEscanearQr = { abrirEscaner() }
+                    onEscanearQr = abrirEscaner
                     // onMenuClick se conecta en el commit 9
                 )
             }
             composable(DestinosSupervisor.Inferior.Personal.ruta) {
                 PersonalView(
                     onTrabajadorClick = abrirDetalleTrabajador,
-                    onEscanearQr = { abrirEscaner() }
+                    onEscanearQr = abrirEscaner
                 )
             }
+            composable(DestinosSupervisor.Inferior.Marcaje.ruta) {
+                MarcajeView()                          // reutiliza la vista del trabajador
+            }
+            composable(DestinosSupervisor.Inferior.Asistencia.ruta) {
+                AsistenciaSupervisorView(
+                    onTrabajadorClick = abrirDetalleTrabajador,
+                    onRevisionesPendientes = { abrir(DestinosSupervisor.RevisionesPendientes.ruta) },
+                    onVerHistorial = { abrir(DestinosSupervisor.Historial.ruta) },
+                    onEscanearQr = abrirEscaner
+                )
+            }
+            composable(DestinosSupervisor.Inferior.Avisos.ruta) {
+                PantallaPendiente("Avisos")            // commit 8
+            }
+
+            // ---------- Pantallas apiladas ----------
             composable(
                 route = DestinosSupervisor.DetalleTrabajador.ruta,
                 arguments = listOf(
@@ -111,21 +133,24 @@ fun SupervisorContainerView() {
                     .orEmpty()
                 DetalleTrabajadorView(
                     trabajadorId = id,
-                    onVolver = { navController.popBackStack() }
+                    onVolver = volver
                     // onVerUbicacion se conecta al diálogo en el commit 9
                 )
             }
-            composable(DestinosSupervisor.Inferior.Marcaje.ruta) {
-                MarcajeView()                          // reutiliza la vista del trabajador
+            composable(DestinosSupervisor.RevisionesPendientes.ruta) {
+                RevisionesPendientesView(
+                    onVolver = volver,
+                    onRevisarTrabajador = abrirDetalleTrabajador
+                )
             }
-            composable(DestinosSupervisor.Inferior.Asistencia.ruta) {
-                PantallaPendiente("Asistencia")        // commit 6
-            }
-            composable(DestinosSupervisor.Inferior.Avisos.ruta) {
-                PantallaPendiente("Avisos")            // commit 8
+            composable(DestinosSupervisor.Historial.ruta) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    EncabezadoConVolver(titulo = "Historial de asistencia", onVolver = volver)
+                    PantallaPendiente("Historial")     // commit 7
+                }
             }
             composable(DestinosSupervisor.EscanerQr.ruta) {
-                PantallaEscanerQr(onVolver = { navController.popBackStack() })
+                PantallaEscanerQr(onVolver = volver)
             }
         }
     }

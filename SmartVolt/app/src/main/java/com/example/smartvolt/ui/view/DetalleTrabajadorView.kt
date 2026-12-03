@@ -1,6 +1,6 @@
 package com.example.smartvolt.ui.view
 
-import androidx.compose.foundation.BorderStroke
+import com.example.smartvolt.ui.components.botones.BotonContorno
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -16,10 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -236,18 +234,12 @@ private fun TarjetaResumenJornada(
                     tamanoTexto = 13.sp
                 )
             }
-            OutlinedButton(
+            BotonContorno(
+                texto = "Ver ubicación",
                 onClick = { entrada?.let(onVerUbicacion) },
                 enabled = entrada?.latitud != null,
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, AzulCorporativo),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = AzulCorporativo),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-            ) {
-                Text(text = "Ver ubicación", fontWeight = FontWeight.SemiBold)
-            }
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

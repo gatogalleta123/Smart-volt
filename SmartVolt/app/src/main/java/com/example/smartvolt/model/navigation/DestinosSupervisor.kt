@@ -19,6 +19,8 @@ sealed class DestinosSupervisor(val ruta: String) {
         fun crearRuta(trabajadorId: String) = "sup_trabajador/$trabajadorId"
     }
 
+    object RevisionesPendientes : DestinosSupervisor("sup_revisiones")
+    object Historial : DestinosSupervisor("sup_historial")
     // Pestañas de la barra inferior
     sealed class Inferior(
         ruta: String,
@@ -30,6 +32,8 @@ sealed class DestinosSupervisor(val ruta: String) {
         object Marcaje : Inferior("sup_marcaje", "Marcaje", Icons.Filled.AccessTimeFilled)
         object Asistencia : Inferior("sup_asistencia", "Asistencia", Icons.Filled.CalendarMonth)
         object Avisos : Inferior("sup_avisos", "Avisos", Icons.Filled.Notifications)
+        /** Pantallas apiladas (sin barra inferior). */
+
     }
 }
 
