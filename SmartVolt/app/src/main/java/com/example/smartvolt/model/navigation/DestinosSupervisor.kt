@@ -13,6 +13,12 @@ sealed class DestinosSupervisor(val ruta: String) {
 
     object EscanerQr : DestinosSupervisor("sup_escaner_qr")
 
+    /** Pantalla apilada (sin barra inferior). Recibe el id del trabajador. */
+    object DetalleTrabajador : DestinosSupervisor("sup_trabajador/{trabajadorId}") {
+        const val ARG_ID = "trabajadorId"
+        fun crearRuta(trabajadorId: String) = "sup_trabajador/$trabajadorId"
+    }
+
     // Pestañas de la barra inferior
     sealed class Inferior(
         ruta: String,
@@ -34,3 +40,6 @@ val destinosInferioresSupervisor = listOf(
     DestinosSupervisor.Inferior.Asistencia,
     DestinosSupervisor.Inferior.Avisos
 )
+
+/** Rutas donde se muestra la barra inferior. Las pantallas de detalle la ocultan. */
+val rutasConBarraSupervisor: Set<String> = destinosInferioresSupervisor.map { it.ruta }.toSet()

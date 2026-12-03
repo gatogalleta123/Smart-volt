@@ -1,8 +1,11 @@
 package com.example.smartvolt.ui.view
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -14,14 +17,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.smartvolt.model.navigation.DestinosSupervisor
 import com.example.smartvolt.model.navigation.destinosInferioresSupervisor
+import com.example.smartvolt.model.navigation.rutasConBarraSupervisor
 import com.example.smartvolt.ui.components.marcaje.PantallaEscanerQr
 import com.example.smartvolt.ui.components.navegacion.BarraNavegacionSmartVolt
 import com.example.smartvolt.ui.components.navegacion.ItemNavegacion
@@ -50,14 +55,27 @@ fun SupervisorContainerView() {
         navController.navigate(DestinosSupervisor.EscanerQr.ruta) { launchSingleTop = true }
     }
 
+    val abrirDetalleTrabajador: (String) -> Unit = { id ->
+        navController.navigate(DestinosSupervisor.DetalleTrabajador.crearRuta(id)) {
+            launchSingleTop = true
+        }
+    }
+
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
-            BarraNavegacionSmartVolt(
-                items = items,
-                rutaActual = rutaActual,
-                onNavegar = { irAPestana(it) }
-            )
+            // La barra se oculta con animación en las pantallas de detalle
+            AnimatedVisibility(
+                visible = rutaActual == null || rutaActual in rutasConBarraSupervisor,
+                enter = slideInVertically { it } + fadeIn(),
+                exit = slideOutVertically { it } + fadeOut()
+            ) {
+                BarraNavegacionSmartVolt(
+                    items = items,
+                    rutaActual = rutaActual,
+                    onNavegar = { irAPestana(it) }
+                )
+            }
         }
     ) { innerPadding ->
         NavHost(
@@ -71,12 +89,31 @@ fun SupervisorContainerView() {
                 InicioSupervisorView(
                     onIrAAsistencia = { irAPestana(DestinosSupervisor.Inferior.Asistencia.ruta) },
                     onVerTodoElPersonal = { irAPestana(DestinosSupervisor.Inferior.Personal.ruta) },
+                    onTrabajadorClick = abrirDetalleTrabajador,
                     onEscanearQr = { abrirEscaner() }
-                    // onTrabajadorClick y onMenuClick se conectan en los commits 5 y 9
+                    // onMenuClick se conecta en el commit 9
                 )
             }
             composable(DestinosSupervisor.Inferior.Personal.ruta) {
-                PantallaPendiente("Personal")          // commit 5
+                PersonalView(
+                    onTrabajadorClick = abrirDetalleTrabajador,
+                    onEscanearQr = { abrirEscaner() }
+                )
+            }
+            composable(
+                route = DestinosSupervisor.DetalleTrabajador.ruta,
+                arguments = listOf(
+                    navArgument(DestinosSupervisor.DetalleTrabajador.ARG_ID) { type = NavType.StringType }
+                )
+            ) { entrada ->
+                val id = entrada.arguments
+                    ?.getString(DestinosSupervisor.DetalleTrabajador.ARG_ID)
+                    .orEmpty()
+                DetalleTrabajadorView(
+                    trabajadorId = id,
+                    onVolver = { navController.popBackStack() }
+                    // onVerUbicacion se conecta al diálogo en el commit 9
+                )
             }
             composable(DestinosSupervisor.Inferior.Marcaje.ruta) {
                 MarcajeView()                          // reutiliza la vista del trabajador

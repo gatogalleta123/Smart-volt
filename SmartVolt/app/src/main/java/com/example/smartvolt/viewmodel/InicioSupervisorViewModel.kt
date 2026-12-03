@@ -10,7 +10,6 @@ import com.example.smartvolt.model.repository.supervisor.ErrorDeDatosException
 import com.example.smartvolt.model.repository.supervisor.PersonalRepository
 import com.example.smartvolt.model.repository.supervisor.ProveedorRepositorios
 import com.example.smartvolt.model.repository.supervisor.SupervisorRepository
-import com.example.smartvolt.util.hoyIso
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,7 +33,7 @@ class InicioSupervisorViewModel(
     private val supervisorRepository: SupervisorRepository = ProveedorRepositorios.supervisor,
     private val personalRepository: PersonalRepository = ProveedorRepositorios.personal,
     private val asistenciaRepository: AsistenciaSupervisorRepository = ProveedorRepositorios.asistencia,
-    private val fechaHoyIso: () -> String = ::hoyIso
+    private val fechaHoyIso: () -> String = ProveedorRepositorios.fechaHoyIso
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow(InicioSupervisorUiState())

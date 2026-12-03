@@ -4,46 +4,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import com.example.smartvolt.BuildConfig
-import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.util.GeoPoint
-import org.osmdroid.util.MapTileIndex
-import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.Marker
 
-/**
- * Mosaicos de Mapbox (Static Tiles API). Cambia "streets-v12" por otro estilo si quieres:
- * "light-v11" (claro y sobrio), "outdoors-v12" o "satellite-streets-v12".
- */
-private val TilesMapbox = object : OnlineTileSourceBase(
-    "MapboxStreets",
-    0,
-    22,
-    256,
-    "",
-    arrayOf("https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/256/"),
-    "© Mapbox contributors"
-) {
-    // Mapbox usa el orden z/x/y
-    override fun getTileURLString(pMapTileIndex: Long): String =
-        baseUrl +
-                MapTileIndex.getZoom(pMapTileIndex) + "/" +
-                MapTileIndex.getX(pMapTileIndex) + "/" +
-                MapTileIndex.getY(pMapTileIndex) +
-                "?access_token=" + BuildConfig.MAPBOX_TOKEN
-}
-
+/** Mapa con la ubicación actual del trabajador (pantalla Marcaje). */
 @Composable
 fun MapaUbicacionCard(
     latitud: Double,
@@ -51,32 +21,7 @@ fun MapaUbicacionCard(
     modifier: Modifier = Modifier
 ) {
     val contexto = LocalContext.current
-    val ciclo = LocalLifecycleOwner.current
-
-    val mapa = remember {
-        MapView(contexto).apply {
-            setTileSource(TilesMapbox)
-            setMultiTouchControls(true)
-            isTilesScaledToDpi = true   // evita que las etiquetas se vean diminutas
-            controller.setZoom(18.0)
-        }
-    }
-
-    // El MapView debe recibir los eventos de ciclo de vida de la Activity
-    DisposableEffect(ciclo) {
-        val observador = LifecycleEventObserver { _, evento ->
-            when (evento) {
-                Lifecycle.Event.ON_RESUME -> mapa.onResume()
-                Lifecycle.Event.ON_PAUSE -> mapa.onPause()
-                else -> Unit
-            }
-        }
-        ciclo.lifecycle.addObserver(observador)
-        onDispose {
-            ciclo.lifecycle.removeObserver(observador)
-            mapa.onDetach()
-        }
-    }
+    val mapa = rememberMapViewSmartVolt(zoomInicial = 18.0)
 
     AndroidView(
         factory = { mapa },

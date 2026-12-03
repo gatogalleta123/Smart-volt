@@ -1,5 +1,6 @@
 package com.example.smartvolt.model.repository.supervisor
 
+import com.example.smartvolt.model.repository.supervisor.mock.DatosMockSupervisor
 import com.example.smartvolt.model.repository.supervisor.mock.MockAsistenciaSupervisorRepository
 import com.example.smartvolt.model.repository.supervisor.mock.MockIncidenciaRepository
 import com.example.smartvolt.model.repository.supervisor.mock.MockNotificacionRepository
@@ -18,4 +19,11 @@ object ProveedorRepositorios {
     val asistencia: AsistenciaSupervisorRepository by lazy { MockAsistenciaSupervisorRepository() }
     val incidencias: IncidenciaRepository by lazy { MockIncidenciaRepository() }
     val notificaciones: NotificacionRepository by lazy { MockNotificacionRepository() }
+
+    /**
+     * Fecha "de hoy" (yyyy-MM-dd) que usan los ViewModels del supervisor.
+     * Con datos mock se fija en la fecha de los datos sintéticos para que la demo
+     * funcione cualquier día. Con backend real: `val fechaHoyIso: () -> String = ::hoyIso`.
+     */
+    val fechaHoyIso: () -> String = { DatosMockSupervisor.FECHA_HOY }
 }
