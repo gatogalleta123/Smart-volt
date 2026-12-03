@@ -1,6 +1,5 @@
 package com.example.smartvolt.model.repository
 
-import java.util.Calendar
 import com.example.smartvolt.model.domain.EstadoMarca
 import com.example.smartvolt.model.domain.RegistroMarca
 import com.example.smartvolt.model.domain.TipoMarca
@@ -8,19 +7,25 @@ import com.example.smartvolt.model.local.dao.MarcaDao
 import com.example.smartvolt.model.local.entity.MarcaEntity
 import com.example.smartvolt.model.local.entity.toEntity
 import com.example.smartvolt.model.local.entity.toModel
+import com.example.smartvolt.model.remote.RetrofitClient
+import com.example.smartvolt.model.remote.dto.RegistrarMarcaRequest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
-import kotlin.collections.forEach
 
 class MarcaRepository(private val dao: MarcaDao) {
+
+    private val api = RetrofitClient.asistenciaApi
 
     fun observarMarcas(): Flow<List<RegistroMarca>> =
         dao.observarTodas().map { lista -> lista.map(MarcaEntity::toModel) }
 
     /**
-     * Guarda la marca localmente como PENDIENTE. Queda pendiente de sincronizar
-     * hasta que el servidor la confirme.
+     * Guarda la marca en la base de datos local (Room) como PENDIENTE.
      */
     suspend fun registrarMarcaLocal(
         tipo: TipoMarca,
@@ -41,22 +46,41 @@ class MarcaRepository(private val dao: MarcaDao) {
     }
 
     /**
-     * Envía las marcas pendientes usando la función [enviar] (por ejemplo, una llamada
-     * Retrofit). Si [enviar] devuelve true, la marca pasa a VALIDADA y sincronizada.
-     * Devuelve la cantidad de marcas enviadas con éxito.
+     * Envía las marcas PENDIENTES a Spring Boot mediante Retrofit y actualiza su estado a VALIDADA.
      */
-    suspend fun sincronizarPendientes(enviar: suspend (RegistroMarca) -> Boolean): Int {
-        var enviadas = 0
-        dao.pendientesDeSincronizar().forEach { entity: MarcaEntity ->
-            if (enviar(entity.toModel())) {
-                dao.marcarComoSincronizada(entity.id, EstadoMarca.VALIDADA)
-                enviadas++
+    suspend fun sincronizarMarcasConServidor(): Int {
+        val pendientes = dao.pendientesDeSincronizar()
+        if (pendientes.isEmpty()) return 0
+
+        var enviadasConExito = 0
+
+        for (entity in pendientes) {
+            try {
+                val request = RegistrarMarcaRequest(
+                    id = entity.id,
+                    trabajadorId = 2L, // ID del operario autenticado
+                    tipo = entity.tipo,
+                    estado = EstadoMarca.PENDIENTE,
+                    fechaHora = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault()).format(Date(entity.creadoEn)),
+                    ubicacionFaena = entity.ubicacionFaena
+                )
+
+                val respuesta = api.registrarMarca(request)
+                if (respuesta.isSuccessful) {
+                    dao.marcarComoSincronizada(entity.id, EstadoMarca.VALIDADA)
+                    enviadasConExito++
+                }
+            } catch (e: Exception) {
+                // Si falla la red, la marca permanece PENDIENTE en Room para reintentar después
+                e.printStackTrace()
             }
         }
-        return enviadas
+        return enviadasConExito
     }
 
-    /** Marcas del mes en curso, de la más reciente a la más antigua. */
+    /**
+     * Retorna el flujo de marcas del mes en curso (del 1 al último día del mes)
+     */
     fun observarMarcasDelMes(): Flow<List<RegistroMarca>> {
         val inicio = Calendar.getInstance().apply {
             set(Calendar.DAY_OF_MONTH, 1)
@@ -65,9 +89,44 @@ class MarcaRepository(private val dao: MarcaDao) {
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }
-        val fin = (inicio.clone() as Calendar).apply { add(Calendar.MONTH, 1) }
+        val fin = (inicio.clone() as Calendar).apply {
+            add(Calendar.MONTH, 1)
+        }
 
         return dao.observarEntre(inicio.timeInMillis, fin.timeInMillis)
             .map { lista -> lista.map(MarcaEntity::toModel) }
     }
+
+    /**
+     * Envía las marcas PENDIENTES de Room al backend de Spring Boot mediante Retrofit.
+     */
+    suspend fun sincronizarPendientes(): Int {
+        val pendientes = dao.pendientesDeSincronizar()
+        if (pendientes.isEmpty()) return 0
+
+        var enviadas = 0
+        for (entity in pendientes) {
+            try {
+                val request = RegistrarMarcaRequest(
+                    id = entity.id,
+                    trabajadorId = 2L,
+                    tipo = entity.tipo,
+                    estado = EstadoMarca.PENDIENTE,
+                    fechaHora = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault()).format(Date(entity.creadoEn)),
+                    ubicacionFaena = entity.ubicacionFaena
+                )
+
+                val respuesta = api.registrarMarca(request)
+                if (respuesta.isSuccessful) {
+                    dao.marcarComoSincronizada(entity.id, EstadoMarca.VALIDADA)
+                    enviadas++
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+        return enviadas
+    }
+
+
 }

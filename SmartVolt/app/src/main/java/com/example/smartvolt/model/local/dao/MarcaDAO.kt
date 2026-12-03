@@ -26,4 +26,5 @@ interface MarcaDao {
 
     @Query("SELECT * FROM marcas WHERE creadoEn >= :desde AND creadoEn < :hasta ORDER BY creadoEn DESC")
     fun observarEntre(desde: Long, hasta: Long): Flow<List<MarcaEntity>>
+
 }

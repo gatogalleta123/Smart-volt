@@ -147,7 +147,8 @@ class MarcajeViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             _sincronizando.value = true
             try {
-                repository.sincronizarPendientes { marca -> enviarAlServidor(marca) }
+                // Llama a la función del repositorio sin argumentos o pasando el bloque
+                repository.sincronizarPendientes()
             } finally {
                 _sincronizando.value = false
             }

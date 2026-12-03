@@ -59,10 +59,7 @@ class AsistenciaViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             _sincronizando.value = true
             try {
-                repository.sincronizarPendientes {
-                    delay(1500)
-                    true
-                }
+                repository.sincronizarMarcasConServidor()
             } finally {
                 _sincronizando.value = false
             }

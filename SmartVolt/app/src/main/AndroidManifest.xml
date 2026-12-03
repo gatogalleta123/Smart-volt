@@ -19,6 +19,7 @@
         android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <application
+        android:usesCleartextTraffic="true"
         android:name=".SmartVoltApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
