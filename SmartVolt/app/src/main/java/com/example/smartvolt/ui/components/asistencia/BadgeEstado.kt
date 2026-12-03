@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -19,7 +20,8 @@ fun BadgeEstado(
     texto: String,
     fondo: Color,
     colorTexto: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    tamanoTexto: TextUnit = 10.sp
 ) {
     Box(
         modifier = modifier
@@ -29,7 +31,7 @@ fun BadgeEstado(
     ) {
         Text(
             text = texto,
-            fontSize = 10.sp,
+            fontSize = tamanoTexto,
             fontWeight = FontWeight.Bold,
             color = colorTexto
         )

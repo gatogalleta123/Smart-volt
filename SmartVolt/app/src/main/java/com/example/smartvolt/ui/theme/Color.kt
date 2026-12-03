@@ -79,3 +79,9 @@ val FondoInformacion = Color(0xFFE3F2FD)
 
 val Pendiente = Color(0xFF607D8B)
 val FondoPendiente = Color(0xFFEAF0F4)
+
+// ========================================
+// AVATARES DE TRABAJADORES (vistas supervisor)
+// ========================================
+val AvatarFondo = Color(0xFFEADDFF)
+val AvatarIcono = Color(0xFF4F378B)
