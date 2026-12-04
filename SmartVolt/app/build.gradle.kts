@@ -19,6 +19,10 @@ android {
         version = release(36)
     }
 
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     // --- BLOQUE OBLIGATORIO PARA EL PLUGIN DE ROOM ---
     room {
         schemaDirectory("$projectDir/schemas")
@@ -109,6 +113,8 @@ dependencies {
 
     // Pruebas unitarias
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk)
 
     // Pruebas de Android
     androidTestImplementation(libs.androidx.junit)
