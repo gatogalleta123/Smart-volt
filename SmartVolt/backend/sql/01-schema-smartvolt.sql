@@ -3,18 +3,15 @@
 -- Script DDL para PostgreSQL
 -- =========================================================
 
--- 1. Creación de la Base de Datos (ejecutar por separado si es necesario)
--- CREATE DATABASE smartvolt;
--- \c smartvolt;
-
--- 2. Eliminación de tablas en orden jerárquico inverso
+-- 1. Eliminación de tablas en orden jerárquico inverso
+DROP TABLE IF EXISTS avisos_faena CASCADE;
+DROP TABLE IF EXISTS incidencias CASCADE;
 DROP TABLE IF EXISTS marcas_asistencia CASCADE;
 DROP TABLE IF EXISTS trabajadores CASCADE;
 DROP TABLE IF EXISTS faenas CASCADE;
 
 -- =========================================================
 -- TABLA: FAENAS / OBRAS
--- Representa los perímetros y ubicaciones geográficas
 -- =========================================================
 CREATE TABLE faenas (
     id SERIAL PRIMARY KEY,
@@ -27,8 +24,7 @@ CREATE TABLE faenas (
 );
 
 -- =========================================================
--- TABLA: TRABAJADORES Y ADMINISTRADORES
--- Almacena los perfiles de operarios y administradores
+-- TABLA: TRABAJADORES, SUPERVISORES Y ADMINISTRADORES
 -- =========================================================
 CREATE TABLE trabajadores (
     id SERIAL PRIMARY KEY,
@@ -36,6 +32,7 @@ CREATE TABLE trabajadores (
     nombre_completo VARCHAR(100) NOT NULL,
     correo VARCHAR(120) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
+    rol VARCHAR(20) NOT NULL DEFAULT 'TRABAJADOR',
     cargo VARCHAR(60) NOT NULL,
     area_trabajo VARCHAR(60),
     tipo_contrato VARCHAR(50) DEFAULT 'INDEFINIDO',
@@ -51,12 +48,14 @@ CREATE TABLE trabajadores (
         ON DELETE RESTRICT,
 
     CONSTRAINT chk_correo_formato
-        CHECK (correo LIKE '%@%.%')
+        CHECK (correo LIKE '%@%.%'),
+
+    CONSTRAINT chk_rol_usuario
+        CHECK (rol IN ('TRABAJADOR', 'SUPERVISOR', 'ADMINISTRADOR'))
 );
 
 -- =========================================================
 -- TABLA: MARCAS DE ASISTENCIA
--- Almacena los registros sincronizados desde Android (Room)
 -- =========================================================
 CREATE TABLE marcas_asistencia (
     id VARCHAR(36) PRIMARY KEY, -- Conserva el UUID generado en la app móvil
@@ -95,56 +94,45 @@ CREATE TABLE marcas_asistencia (
 -- =========================================================
 -- TABLA: INCIDENCIAS DE ASISTENCIA
 -- =========================================================
-create table incidencias (
-   id                serial primary key,
-   trabajador_id     int not null,
-   marca_id          varchar(36),
-   tipo_incidencia   varchar(40) not null,
-   estado_incidencia varchar(20) not null default 'PENDIENTE',
-   distancia_metros  int,
-   precision_metros  int,
-   observaciones     text,
-   resuelto_por      varchar(100),
-   fecha_resolucion  timestamp,
-   creado_en         timestamp not null default current_timestamp,
-   constraint fk_incidencia_trabajador foreign key ( trabajador_id )
-      references trabajadores ( id )
-         on delete cascade,
-   constraint fk_incidencia_marca foreign key ( marca_id )
-      references marcas_asistencia ( id )
-         on delete set null
+CREATE TABLE incidencias (
+    id                SERIAL PRIMARY KEY,
+    trabajador_id     INT NOT NULL,
+    marca_id          VARCHAR(36),
+    tipo_incidencia   VARCHAR(40) NOT NULL,
+    estado_incidencia VARCHAR(20) NOT NULL DEFAULT 'PENDIENTE',
+    distancia_metros  INT,
+    precision_metros  INT,
+    observaciones     TEXT,
+    resuelto_por      VARCHAR(100),
+    fecha_resolucion  TIMESTAMP,
+    creado_en         TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_incidencia_trabajador FOREIGN KEY (trabajador_id)
+        REFERENCES trabajadores (id) ON DELETE CASCADE,
+    CONSTRAINT fk_incidencia_marca FOREIGN KEY (marca_id)
+        REFERENCES marcas_asistencia (id) ON DELETE SET NULL
 );
 
 -- =========================================================
 -- TABLA: AVISOS Y COMUNICADOS DE FAENA
 -- =========================================================
-create table avisos_faena (
-   id           serial primary key,
-   faena_id     int not null,
-   titulo       varchar(150) not null,
-   mensaje      text not null,
-   categoria    varchar(30) not null,
-   autor_nombre varchar(100) not null,
-   leido        boolean not null default false,
-   creado_en    timestamp not null default current_timestamp,
-   constraint fk_aviso_faena foreign key ( faena_id )
-      references faenas ( id )
-         on delete cascade
+CREATE TABLE avisos_faena (
+    id           SERIAL PRIMARY KEY,
+    faena_id     INT NOT NULL,
+    titulo       VARCHAR(150) NOT NULL,
+    mensaje      TEXT NOT NULL,
+    categoria    VARCHAR(30) NOT NULL,
+    autor_nombre VARCHAR(100) NOT NULL,
+    leido        BOOLEAN NOT NULL DEFAULT FALSE,
+    creado_en    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_aviso_faena FOREIGN KEY (faena_id)
+        REFERENCES faenas (id) ON DELETE CASCADE
 );
 
-create index idx_incidencias_faena_estado on
-   incidencias (
-      trabajador_id,
-      estado_incidencia
-   );
-create index idx_avisos_faena on
-   avisos_faena (
-      faena_id
-   );
-
 -- =========================================================
--- ÍNDICES DE RENDIMIENTO PARA CONSULTAS Y FILTROS
+-- ÍNDICES DE RENDIMIENTO
 -- =========================================================
+CREATE INDEX idx_incidencias_trabajador_estado ON incidencias (trabajador_id, estado_incidencia);
+CREATE INDEX idx_avisos_faena ON avisos_faena (faena_id);
 CREATE INDEX idx_trabajadores_faena ON trabajadores(faena_id);
 CREATE INDEX idx_trabajadores_rut ON trabajadores(rut);
 CREATE INDEX idx_marcas_trabajador ON marcas_asistencia(trabajador_id);

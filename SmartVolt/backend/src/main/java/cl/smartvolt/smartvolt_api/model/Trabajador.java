@@ -1,5 +1,6 @@
 package cl.smartvolt.smartvolt_api.model;
 
+import cl.smartvolt.smartvolt_api.model.enums.RolUsuario;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -35,6 +36,12 @@ public class Trabajador {
 
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "rol", nullable = false, length = 20,
+            columnDefinition = "VARCHAR(20) DEFAULT 'TRABAJADOR'")
+    @Builder.Default
+    private RolUsuario rol = RolUsuario.TRABAJADOR;
 
     @Column(name = "cargo", nullable = false, length = 60)
     private String cargo;
