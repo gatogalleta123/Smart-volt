@@ -54,7 +54,8 @@ fun TarjetaContador(
     valor: Int,
     etiqueta: String,
     colorValor: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    sufijo: String = ""
 ) {
     // Parte en 0 y sube hasta el valor: da la animación de entrada
     var objetivo by remember { mutableIntStateOf(0) }
@@ -76,7 +77,7 @@ fun TarjetaContador(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
-            Text(text = animado.toString(), fontSize = 32.sp, color = colorValor)
+            Text(text = "$animado$sufijo", fontSize = 32.sp, color = colorValor)
             Text(text = etiqueta, fontSize = 14.sp, color = TextoSecundario)
         }
     }

@@ -36,3 +36,17 @@ fun fechaRelativa(fechaIso: String, hoyIso: String): String =
 
 /** Hora actual "HH:mm". */
 fun horaActualTexto(): String = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+
+/** "2026-12-01","2026-12-03" -> "1 al 3 de diciembre". Si cruza de mes: "28 nov al 3 dic". */
+fun fechaPeriodo(desdeIso: String, hastaIso: String): String {
+    val desde = parsearIso(desdeIso) ?: return "$desdeIso al $hastaIso"
+    val hasta = parsearIso(hastaIso) ?: return "$desdeIso al $hastaIso"
+    return if (desdeIso.take(7) == hastaIso.take(7)) {
+        val dia = SimpleDateFormat("d", ESPANOL)
+        val mes = SimpleDateFormat("MMMM", ESPANOL)
+        if (desdeIso == hastaIso) "${dia.format(hasta)} de ${mes.format(hasta)}"
+        else "${dia.format(desde)} al ${dia.format(hasta)} de ${mes.format(hasta)}"
+    } else {
+        "${fechaCorta(desdeIso, conAnio = false)} al ${fechaCorta(hastaIso, conAnio = false)}"
+    }
+}
