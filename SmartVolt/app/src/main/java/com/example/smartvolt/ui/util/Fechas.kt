@@ -3,6 +3,7 @@ package com.example.smartvolt.ui.util
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.Calendar
 
 private val ESPANOL = Locale("es")
 
@@ -49,4 +50,28 @@ fun fechaPeriodo(desdeIso: String, hastaIso: String): String {
     } else {
         "${fechaCorta(desdeIso, conAnio = false)} al ${fechaCorta(hastaIso, conAnio = false)}"
     }
+}
+
+/** Día anterior a [hoyIso] en formato yyyy-MM-dd, o null si no se puede leer. */
+private fun ayerIso(hoyIso: String): String? {
+    val fecha = parsearIso(hoyIso) ?: return null
+    val ayer = Calendar.getInstance().apply {
+        time = fecha
+        add(Calendar.DAY_OF_MONTH, -1)
+    }
+    return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(ayer.time)
+}
+
+/** "Hoy" o "Ayer" según [hoyIso]; cualquier otro día: "1 dic 2026". */
+fun etiquetaDia(fechaIso: String, hoyIso: String): String = when (fechaIso) {
+    hoyIso -> "Hoy"
+    ayerIso(hoyIso) -> "Ayer"
+    else -> fechaCorta(fechaIso)
+}
+
+/** Encabezado de grupo: "Hoy · 3 de diciembre" o "Ayer · 2 de diciembre". */
+fun fechaGrupo(fechaIso: String, hoyIso: String): String {
+    val fecha = parsearIso(fechaIso) ?: return fechaIso
+    val diaYMes = SimpleDateFormat("d 'de' MMMM", ESPANOL).format(fecha)
+    return "${etiquetaDia(fechaIso, hoyIso)} · $diaYMes"
 }

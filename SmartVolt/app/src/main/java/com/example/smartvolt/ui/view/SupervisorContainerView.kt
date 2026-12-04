@@ -6,16 +6,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -30,8 +25,6 @@ import com.example.smartvolt.model.navigation.rutasConBarraSupervisor
 import com.example.smartvolt.ui.components.marcaje.PantallaEscanerQr
 import com.example.smartvolt.ui.components.navegacion.BarraNavegacionSmartVolt
 import com.example.smartvolt.ui.components.navegacion.ItemNavegacion
-import com.example.smartvolt.ui.theme.FondoPrincipal
-import com.example.smartvolt.ui.theme.TextoPrincipal
 
 
 private const val DURACION_TRANSICION_MS = 250
@@ -116,7 +109,10 @@ fun SupervisorContainerView() {
                 )
             }
             composable(DestinosSupervisor.Inferior.Avisos.ruta) {
-                PantallaPendiente("Avisos")            // commit 8
+                NotificacionesView(
+                    onEscanearQr = abrirEscaner
+                    // onMenuClick se conecta en el commit 9
+                )
             }
 
             // ---------- Pantallas apiladas ----------
@@ -154,15 +150,3 @@ fun SupervisorContainerView() {
     }
 }
 
-/** Placeholder temporal mientras se construyen las demás pantallas. */
-@Composable
-private fun PantallaPendiente(titulo: String) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(FondoPrincipal),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(text = "$titulo: próximamente", color = TextoPrincipal)
-    }
-}
