@@ -52,11 +52,14 @@ import com.example.smartvolt.ui.theme.AzulElectrico
 import com.example.smartvolt.ui.theme.AzulRey
 import com.example.smartvolt.ui.components.horasextra.HorasExtraMesCard
 import com.example.smartvolt.ui.theme.AzulIntermedio
+import com.example.smartvolt.ui.theme.Error
 import com.example.smartvolt.ui.theme.FondoPrincipal
 import com.example.smartvolt.ui.theme.SmartVoltTheme
 import com.example.smartvolt.ui.theme.TextoPrincipal
+import com.example.smartvolt.ui.theme.TextoSecundario
 import com.example.smartvolt.ui.theme.TextoSobreAzul
 import com.example.smartvolt.viewmodel.AsistenciaViewModel
+import com.example.smartvolt.viewmodel.EstadoSincronizacion
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -75,12 +78,14 @@ fun AsistenciaView(
     val marcasGuardadas by viewModel.marcasGuardadas.collectAsState()
     val asistenciasDelMes by viewModel.asistenciasDelMes.collectAsState()
     val sincronizando by viewModel.sincronizando.collectAsState()
+    val estadoSincronizacion by viewModel.estadoSincronizacion.collectAsState()
 
     AsistenciaContent(
         marcasDelMes = marcasDelMes,
         marcasGuardadas = marcasGuardadas,
         asistenciasDelMes = asistenciasDelMes,
         sincronizando = sincronizando,
+        estadoSincronizacion = estadoSincronizacion,
         onSincronizar = { viewModel.sincronizar() },
         onEscanearQr = onEscanearQr,
         onPerfilClick = onPerfilClick
@@ -102,6 +107,7 @@ fun AsistenciaContent(
     horasExtraFormateadas: String = "12h 30 min",
     periodoHorasExtra: String = "Octubre 2026",
     sincronizando: Boolean = false,
+    estadoSincronizacion: EstadoSincronizacion? = null,
     onSincronizar: () -> Unit = {},
     onEscanearQr: () -> Unit = {},
     jornadasHorasExtra: List<JornadaHorasExtra> = jornadasEjemplo,
@@ -224,6 +230,12 @@ fun AsistenciaContent(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(text = if (sincronizando) "Sincronizando..." else "Sincronizar marcas")
+            }
+            estadoSincronizacion?.let { estado ->
+                Text(
+                    text = estado.mensaje,
+                    color = if (estado.esError) Error else TextoSecundario
+                )
             }
 
             ResumenAsistenciaAzulCard(

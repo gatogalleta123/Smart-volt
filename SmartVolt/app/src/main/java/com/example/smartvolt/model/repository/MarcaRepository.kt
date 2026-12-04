@@ -11,6 +11,7 @@ import com.example.smartvolt.model.remote.RetrofitClient
 import com.example.smartvolt.model.remote.dto.RegistrarMarcaRequest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import retrofit2.HttpException
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -48,34 +49,32 @@ class MarcaRepository(private val dao: MarcaDao) {
     /**
      * Envía las marcas PENDIENTES a Spring Boot mediante Retrofit y actualiza su estado a VALIDADA.
      */
-    suspend fun sincronizarMarcasConServidor(): Int {
+    suspend fun sincronizarPendientes(): Int {
         val pendientes = dao.pendientesDeSincronizar()
         if (pendientes.isEmpty()) return 0
 
-        var enviadasConExito = 0
+        var enviadas = 0
 
         for (entity in pendientes) {
-            try {
-                val request = RegistrarMarcaRequest(
-                    id = entity.id,
-                    trabajadorId = 2L, // ID del operario autenticado
-                    tipo = entity.tipo,
-                    estado = EstadoMarca.PENDIENTE,
-                    fechaHora = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault()).format(Date(entity.creadoEn)),
-                    ubicacionFaena = entity.ubicacionFaena
-                )
+            val request = RegistrarMarcaRequest(
+                id = entity.id,
+                trabajadorId = 2L,
+                tipo = entity.tipo,
+                estado = EstadoMarca.PENDIENTE,
+                fechaHora = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault())
+                    .format(Date(entity.creadoEn)),
+                ubicacionFaena = entity.ubicacionFaena
+            )
 
-                val respuesta = api.registrarMarca(request)
-                if (respuesta.isSuccessful) {
-                    dao.marcarComoSincronizada(entity.id, EstadoMarca.VALIDADA)
-                    enviadasConExito++
-                }
-            } catch (e: Exception) {
-                // Si falla la red, la marca permanece PENDIENTE en Room para reintentar después
-                e.printStackTrace()
+            val respuesta = api.registrarMarca(request)
+            if (!respuesta.isSuccessful) {
+                throw HttpException(respuesta)
             }
+
+            dao.marcarComoSincronizada(entity.id, EstadoMarca.VALIDADA)
+            enviadas++
         }
-        return enviadasConExito
+        return enviadas
     }
 
     /**
@@ -96,37 +95,5 @@ class MarcaRepository(private val dao: MarcaDao) {
         return dao.observarEntre(inicio.timeInMillis, fin.timeInMillis)
             .map { lista -> lista.map(MarcaEntity::toModel) }
     }
-
-    /**
-     * Envía las marcas PENDIENTES de Room al backend de Spring Boot mediante Retrofit.
-     */
-    suspend fun sincronizarPendientes(): Int {
-        val pendientes = dao.pendientesDeSincronizar()
-        if (pendientes.isEmpty()) return 0
-
-        var enviadas = 0
-        for (entity in pendientes) {
-            try {
-                val request = RegistrarMarcaRequest(
-                    id = entity.id,
-                    trabajadorId = 2L,
-                    tipo = entity.tipo,
-                    estado = EstadoMarca.PENDIENTE,
-                    fechaHora = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault()).format(Date(entity.creadoEn)),
-                    ubicacionFaena = entity.ubicacionFaena
-                )
-
-                val respuesta = api.registrarMarca(request)
-                if (respuesta.isSuccessful) {
-                    dao.marcarComoSincronizada(entity.id, EstadoMarca.VALIDADA)
-                    enviadas++
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
-        return enviadas
-    }
-
 
 }

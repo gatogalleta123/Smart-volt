@@ -93,6 +93,56 @@ CREATE TABLE marcas_asistencia (
 );
 
 -- =========================================================
+-- TABLA: INCIDENCIAS DE ASISTENCIA
+-- =========================================================
+create table incidencias (
+   id                serial primary key,
+   trabajador_id     int not null,
+   marca_id          varchar(36),
+   tipo_incidencia   varchar(40) not null,
+   estado_incidencia varchar(20) not null default 'PENDIENTE',
+   distancia_metros  int,
+   precision_metros  int,
+   observaciones     text,
+   resuelto_por      varchar(100),
+   fecha_resolucion  timestamp,
+   creado_en         timestamp not null default current_timestamp,
+   constraint fk_incidencia_trabajador foreign key ( trabajador_id )
+      references trabajadores ( id )
+         on delete cascade,
+   constraint fk_incidencia_marca foreign key ( marca_id )
+      references marcas_asistencia ( id )
+         on delete set null
+);
+
+-- =========================================================
+-- TABLA: AVISOS Y COMUNICADOS DE FAENA
+-- =========================================================
+create table avisos_faena (
+   id           serial primary key,
+   faena_id     int not null,
+   titulo       varchar(150) not null,
+   mensaje      text not null,
+   categoria    varchar(30) not null,
+   autor_nombre varchar(100) not null,
+   leido        boolean not null default false,
+   creado_en    timestamp not null default current_timestamp,
+   constraint fk_aviso_faena foreign key ( faena_id )
+      references faenas ( id )
+         on delete cascade
+);
+
+create index idx_incidencias_faena_estado on
+   incidencias (
+      trabajador_id,
+      estado_incidencia
+   );
+create index idx_avisos_faena on
+   avisos_faena (
+      faena_id
+   );
+
+-- =========================================================
 -- ÍNDICES DE RENDIMIENTO PARA CONSULTAS Y FILTROS
 -- =========================================================
 CREATE INDEX idx_trabajadores_faena ON trabajadores(faena_id);

@@ -54,6 +54,10 @@ public class Trabajador {
     @Column(name = "sueldo_liquido", precision = 12, scale = 2)
     private BigDecimal sueldoLiquido;
 
+    @Column(name = "activo", nullable = false)
+    @Builder.Default
+    private Boolean activo = true;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "faena_id", nullable = false)
     private Faena faena;

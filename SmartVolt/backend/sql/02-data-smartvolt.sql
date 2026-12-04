@@ -46,3 +46,48 @@ INSERT INTO marcas_asistencia (
 
 -- Marcas de Ana Torres en Duoc UC (ID = 6)
 ('d4e5f6a7-0004-4000-8000-000000000001', 6, 'ENTRADA', 'VALIDADA', '2026-10-23 08:00:00', 'Duoc UC - Padre Alonso de Ovalle', -33.4475, -70.6578, 2.5, FALSE);
+
+
+-- Inserts para Incidencias de Prueba
+insert into incidencias (
+   trabajador_id,
+   marca_id,
+   tipo_incidencia,
+   estado_incidencia,
+   distancia_metros,
+   precision_metros,
+   observaciones
+) values
+   ( 4,
+     'c3d4e5f6-0003-4000-8000-000000000001',
+     'UBICACION_FUERA_PERIMETRO',
+     'PENDIENTE',
+     420,
+     18,
+     'Marcaje realizado a 420 metros del centro de la faena.' ),
+   ( 3,
+     null,
+     'MARCA_SIN_VALIDACION',
+     'PENDIENTE',
+     0,
+     5,
+     'Olvidó registrar marca de salida del turno anterior.' );
+
+-- Inserts para Avisos de Faena
+insert into avisos_faena (
+   faena_id,
+   titulo,
+   mensaje,
+   categoria,
+   autor_nombre
+) values
+   ( 2,
+     'Alerta de Lluvia Intensa',
+     'Por condiciones climáticas, los trabajos en altura quedan suspendidos hasta nuevo aviso.',
+     'GENERAL',
+     'Carlos Mendoza' ),
+   ( 2,
+     'Recordatorio Tótem Asistencia',
+     'Recuerden validar su marca con el supervisor al ingresar a faena.',
+     'ASISTENCIA',
+     'Carlos Mendoza' );

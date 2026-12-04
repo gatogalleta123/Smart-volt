@@ -1,0 +1,68 @@
+package cl.smartvolt.smartvolt_api.service.impl;
+
+
+
+import cl.smartvolt.smartvolt_api.dto.IncidenciaResponse;
+import cl.smartvolt.smartvolt_api.dto.ResolverIncidenciaRequest;
+import cl.smartvolt.smartvolt_api.model.Incidencia;
+import cl.smartvolt.smartvolt_api.model.enums.EstadoIncidencia;
+import cl.smartvolt.smartvolt_api.repository.IncidenciaRepository;
+import cl.smartvolt.smartvolt_api.service.IncidenciaService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class IncidenciaServiceImpl implements IncidenciaService {
+
+    private final IncidenciaRepository incidenciaRepository;
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<IncidenciaResponse> obtenerPorFaena(Long faenaId, EstadoIncidencia estado) {
+        List<Incidencia> lista = (estado != null)
+                ? incidenciaRepository.findByTrabajadorFaenaIdAndEstadoOrderByCreadoEnDesc(faenaId, estado)
+                : incidenciaRepository.findByTrabajadorFaenaIdOrderByCreadoEnDesc(faenaId);
+
+        return lista.stream().map(this::mapToResponse).collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public IncidenciaResponse resolverIncidencia(Long incidenciaId, ResolverIncidenciaRequest request) {
+        Incidencia incidencia = incidenciaRepository.findById(incidenciaId)
+                .orElseThrow(() -> new IllegalArgumentException("Incidencia no encontrada con ID: " + incidenciaId));
+
+        incidencia.setEstado(request.getNuevoEstado());
+        incidencia.setResueltoPor(request.getResueltoPor());
+        incidencia.setObservaciones(request.getObservaciones());
+        incidencia.setFechaResolucion(LocalDateTime.now());
+
+        Incidencia guardada = incidenciaRepository.save(incidencia);
+        return mapToResponse(guardada);
+    }
+
+    private IncidenciaResponse mapToResponse(Incidencia i) {
+        return IncidenciaResponse.builder()
+                .id(i.getId())
+                .trabajadorId(i.getTrabajador().getId())
+                .nombreTrabajador(i.getTrabajador().getNombreCompleto())
+                .rutTrabajador(i.getTrabajador().getRut())
+                .marcaId(i.getMarcaAsistencia() != null ? i.getMarcaAsistencia().getId() : null)
+                .tipo(i.getTipo())
+                .tituloTipo(i.getTipo().getTitulo())
+                .estado(i.getEstado())
+                .distanciaMetros(i.getDistanciaMetros())
+                .precisionMetros(i.getPrecisionMetros())
+                .observaciones(i.getObservaciones())
+                .resueltoPor(i.getResueltoPor())
+                .fechaResolucion(i.getFechaResolucion())
+                .creadoEn(i.getCreadoEn())
+                .build();
+    }
+}
