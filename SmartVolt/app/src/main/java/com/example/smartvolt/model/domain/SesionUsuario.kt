@@ -1,0 +1,8 @@
+package com.example.smartvolt.model.domain
+
+/** Datos mínimos de la sesión activa. Se guarda en DataStore y se reconstruye al abrir la app. */
+data class SesionUsuario(
+    val correo: String,
+    val nombre: String,
+    val rol: RolUsuario
+)

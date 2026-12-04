@@ -1,4 +1,4 @@
-package com.example.smartvolt.util
+package com.example.smartvolt.ui.util
 
 import java.text.SimpleDateFormat
 import java.util.Date

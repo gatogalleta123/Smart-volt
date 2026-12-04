@@ -33,7 +33,7 @@ import androidx.compose.runtime.setValue
 private const val DURACION_TRANSICION_MS = 250
 
 @Composable
-fun SupervisorContainerView() {
+fun SupervisorContainerView(onCerrarSesion: () -> Unit = {}) {
     val navController = rememberNavController()
     val rutaActual = navController.currentBackStackEntryAsState().value?.destination?.route
     val items = remember {
@@ -87,38 +87,13 @@ fun SupervisorContainerView() {
             exitTransition = { fadeOut(tween(DURACION_TRANSICION_MS)) }
         ) {
             // ---------- Pestañas ----------
-            composable(DestinosSupervisor.Inferior.Inicio.ruta) {
-                InicioSupervisorView(
-                    onIrAAsistencia = { irAPestana(DestinosSupervisor.Inferior.Asistencia.ruta) },
-                    onVerTodoElPersonal = { irAPestana(DestinosSupervisor.Inferior.Personal.ruta) },
-                    onTrabajadorClick = abrirDetalleTrabajador,
-                    onEscanearQr = abrirEscaner
-                    // onMenuClick se conecta en el commit 9
-                )
-            }
-            composable(DestinosSupervisor.Inferior.Personal.ruta) {
-                PersonalView(
-                    onTrabajadorClick = abrirDetalleTrabajador,
-                    onEscanearQr = abrirEscaner
-                )
-            }
+
+
             composable(DestinosSupervisor.Inferior.Marcaje.ruta) {
                 MarcajeView()                          // reutiliza la vista del trabajador
             }
-            composable(DestinosSupervisor.Inferior.Asistencia.ruta) {
-                AsistenciaSupervisorView(
-                    onTrabajadorClick = abrirDetalleTrabajador,
-                    onRevisionesPendientes = { abrir(DestinosSupervisor.RevisionesPendientes.ruta) },
-                    onVerHistorial = { abrir(DestinosSupervisor.Historial.ruta) },
-                    onEscanearQr = abrirEscaner
-                )
-            }
-            composable(DestinosSupervisor.Inferior.Avisos.ruta) {
-                NotificacionesView(
-                    onEscanearQr = abrirEscaner
-                    // onMenuClick se conecta en el commit 9
-                )
-            }
+
+
 
             // ---------- Pantallas apiladas ----------
             composable(
@@ -185,7 +160,13 @@ fun SupervisorContainerView() {
         }
     }
     if (mostrarPerfil) {
-        PerfilSupervisorView(onVolver = { mostrarPerfil = false })
+        PerfilSupervisorView(
+            onVolver = { mostrarPerfil = false },
+            onCerrarSesion = {
+                mostrarPerfil = false
+                onCerrarSesion()
+            }
+        )
     }
 }
 

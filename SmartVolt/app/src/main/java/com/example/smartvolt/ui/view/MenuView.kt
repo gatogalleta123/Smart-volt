@@ -52,7 +52,7 @@ private const val AVISO_FUTURAS_VERSIONES =
     "Estas funcionalidades se implementarán en futuras versiones del MVP."
 
 @Composable
-fun MenuView() {
+fun MenuView(onCerrarSesion: () -> Unit = {}) {
     var mostrarAviso by remember { mutableStateOf(false) }
 
     if (mostrarAviso) {
@@ -123,7 +123,7 @@ fun MenuView() {
         MenuOpcionCard(
             texto = "Cerrar sesión",
             icono = Icons.AutoMirrored.Outlined.Logout,
-            onClick = { mostrarAviso = true }
+            onClick = onCerrarSesion
         )
 
         Spacer(modifier = Modifier.height(4.dp))

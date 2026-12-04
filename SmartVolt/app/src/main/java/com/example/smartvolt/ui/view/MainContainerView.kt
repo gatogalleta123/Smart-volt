@@ -23,7 +23,7 @@ import com.example.smartvolt.ui.theme.Superficie
 import com.example.smartvolt.ui.theme.TextoPrincipal
 
 @Composable
-fun MainContainerView() {
+fun MainContainerView(onCerrarSesion: () -> Unit = {}) {
     val subNavController = rememberNavController()
     val rutaActual = subNavController.currentBackStackEntryAsState().value?.destination?.route
 
@@ -115,7 +115,7 @@ fun MainContainerView() {
                     }
                 )
             }
-            composable(Destinos.Inferior.Menu.ruta) { MenuView() }
+            composable(Destinos.Inferior.Menu.ruta) { MenuView(onCerrarSesion = onCerrarSesion) }
             composable(Destinos.EscanerQr.ruta) {
                 com.example.smartvolt.ui.components.marcaje.PantallaEscanerQr(
                     onVolver = { subNavController.popBackStack() }

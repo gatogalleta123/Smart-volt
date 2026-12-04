@@ -1,7 +1,7 @@
 package com.example.smartvolt.ui.view
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,34 +22,42 @@ import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.smartvolt.R
+import com.example.smartvolt.model.local.preferences.PreferenciasSesion
 import com.example.smartvolt.model.navigation.Destinos
+import com.example.smartvolt.model.navigation.destinoInicial
 import com.example.smartvolt.ui.theme.AmarilloPrincipal
 import com.example.smartvolt.ui.theme.AzulCorporativo
 import com.example.smartvolt.ui.theme.Borde
@@ -64,76 +72,30 @@ import com.example.smartvolt.ui.theme.TextoPrincipal
 import com.example.smartvolt.ui.theme.TextoSecundario
 import com.example.smartvolt.ui.theme.TextoSobreAmarillo
 import com.example.smartvolt.ui.theme.TextoSobreAzul
-
-// ---------- Datos de acceso (MVP con datos ficticios) ----------
-private const val CORREO_VALIDO = "trabajador@smartvolt.cl"
-private const val PASS_VALIDA = "Hola#1234"
-private const val DOMINIO_PERMITIDO = "smartvolt.cl"
-private val REGEX_CORREO = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}$")
-
-/** Resultado de validar el formulario: mensajes de error y qué campos marcar. */
-data class ResultadoLogin(
-    val mensajes: List<String> = emptyList(),
-    val correoInvalido: Boolean = false,
-    val passInvalida: Boolean = false
-) {
-    val esValido: Boolean get() = mensajes.isEmpty()
-}
-
-/** Valida formato, dominio, reglas de contraseña y credenciales exactas. */
-fun validarLogin(correo: String, pass: String): ResultadoLogin {
-    val mensajes = mutableListOf<String>()
-    var correoMal = false
-    var passMal = false
-    val correoLimpio = correo.trim()
-
-    // 1. Formato de correo (debe tener @ y un punto)
-    if (!REGEX_CORREO.matches(correoLimpio)) {
-        mensajes += "El correo no tiene un formato válido (debe incluir @ y un punto)."
-        correoMal = true
-    } else if (correoLimpio.substringAfter("@").lowercase() != DOMINIO_PERMITIDO) {
-        // 2. Dominio corporativo
-        mensajes += "El correo debe pertenecer al dominio @$DOMINIO_PERMITIDO."
-        correoMal = true
-    }
-
-    // 3. Reglas de contraseña
-    if (pass.length <= 8) {
-        mensajes += "La contraseña debe tener más de 8 caracteres."
-        passMal = true
-    }
-    if (pass.none { it.isUpperCase() }) {
-        mensajes += "La contraseña debe incluir al menos una letra mayúscula."
-        passMal = true
-    }
-    if (pass.none { !it.isLetterOrDigit() }) {
-        mensajes += "La contraseña debe incluir al menos un símbolo (por ejemplo #, @ o !)."
-        passMal = true
-    }
-
-    // 4. Credenciales exactas (solo si lo anterior está correcto)
-    if (mensajes.isEmpty() &&
-        (correoLimpio.lowercase() != CORREO_VALIDO || pass != PASS_VALIDA)
-    ) {
-        mensajes += "Correo o contraseña incorrectos."
-        correoMal = true
-        passMal = true
-    }
-
-    return ResultadoLogin(mensajes, correoMal, passMal)
-}
+import com.example.smartvolt.viewmodel.LoginViewModel
+import com.example.smartvolt.viewmodel.fabricaViewModel
 
 @Composable
 fun LoginView(navController: NavController) {
-    var usuario by remember { mutableStateOf("") }
-    var pass by remember { mutableStateOf("") }
-    var correoErroneo by remember { mutableStateOf(false) }
-    var passErronea by remember { mutableStateOf(false) }
-    var mensajesError by remember { mutableStateOf<List<String>>(emptyList()) }
+    val contexto = LocalContext.current.applicationContext
+    val viewModel: LoginViewModel = viewModel(
+        factory = fabricaViewModel { LoginViewModel(preferencias = PreferenciasSesion(contexto)) }
+    )
+    val estado by viewModel.estado.collectAsState()
+
+    var usuario by rememberSaveable { mutableStateOf("") }
+    var pass by rememberSaveable { mutableStateOf("") }
     var mostrarAyudaContrasena by remember { mutableStateOf(false) }
 
-    // Colores de los campos. El borde sin foco usa Borde (gris azulado) para que
-    // se distinga del fondo blanco y la etiqueta flotante no se pierda al enfocar.
+    // Navega según el rol autenticado
+    LaunchedEffect(estado.rolAutenticado) {
+        val destino = estado.rolAutenticado?.destinoInicial() ?: return@LaunchedEffect
+        viewModel.navegacionConsumida()
+        navController.navigate(route = destino.ruta) {
+            popUpTo(route = Destinos.Login.ruta) { inclusive = true }
+        }
+    }
+
     val coloresCampo = OutlinedTextFieldDefaults.colors(
         focusedContainerColor = Superficie,
         unfocusedContainerColor = Superficie,
@@ -154,8 +116,6 @@ fun LoginView(navController: NavController) {
         unfocusedBorderColor = Borde,
         errorBorderColor = Error
     )
-
-    // Estilo del texto escrito: color explícito para que nunca herede un gris
     val estiloTexto = TextStyle(color = TextoPrincipal, fontSize = 16.sp)
 
     Column(
@@ -177,7 +137,7 @@ fun LoginView(navController: NavController) {
         Spacer(modifier = Modifier.height(40.dp))
 
         Text(
-            text = "Portal Trabajador",
+            text = "Portal SmartVolt",
             fontWeight = FontWeight.Bold,
             fontSize = 24.sp,
             color = TextoSobreAzul
@@ -195,11 +155,12 @@ fun LoginView(navController: NavController) {
             value = usuario,
             onValueChange = {
                 usuario = it
-                correoErroneo = false
+                viewModel.limpiarErrorCorreo()
             },
             leadingIcon = { Icon(imageVector = Icons.Default.Email, contentDescription = null) },
             singleLine = true,
-            isError = correoErroneo,
+            isError = estado.correoInvalido,
+            enabled = !estado.cargando,
             textStyle = estiloTexto,
             shape = RoundedCornerShape(12.dp),
             colors = coloresCampo,
@@ -217,11 +178,12 @@ fun LoginView(navController: NavController) {
             value = pass,
             onValueChange = {
                 pass = it
-                passErronea = false
+                viewModel.limpiarErrorPass()
             },
             leadingIcon = { Icon(imageVector = Icons.Default.Lock, contentDescription = null) },
             singleLine = true,
-            isError = passErronea,
+            isError = estado.passInvalida,
+            enabled = !estado.cargando,
             textStyle = estiloTexto,
             shape = RoundedCornerShape(12.dp),
             colors = coloresCampo,
@@ -231,25 +193,23 @@ fun LoginView(navController: NavController) {
         Spacer(modifier = Modifier.height(32.dp))
 
         Button(
-            onClick = {
-                val resultado = validarLogin(usuario, pass)
-                correoErroneo = resultado.correoInvalido
-                passErronea = resultado.passInvalida
-                if (resultado.esValido) {
-                    navController.navigate(route = Destinos.Home.ruta) {
-                        popUpTo(route = Destinos.Login.ruta) { inclusive = true }
-                    }
-                } else {
-                    mensajesError = resultado.mensajes
-                }
-            },
+            onClick = { viewModel.iniciarSesion(usuario, pass) },
+            enabled = !estado.cargando,
             shape = RoundedCornerShape(50),
             colors = ButtonDefaults.buttonColors(
                 containerColor = AmarilloPrincipal,
                 contentColor = TextoSobreAmarillo
             )
         ) {
-            Text(text = "Iniciar Sesión", fontWeight = FontWeight.Bold)
+            if (estado.cargando) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    color = TextoSobreAmarillo,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text(text = "Iniciar Sesión", fontWeight = FontWeight.Bold)
+            }
         }
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -262,24 +222,22 @@ fun LoginView(navController: NavController) {
         }
     }
 
-    if (mensajesError.isNotEmpty()) {
+    if (estado.mensajes.isNotEmpty()) {
         AlertaLogin(
             titulo = "No pudimos iniciar sesión",
-            mensajes = mensajesError,
+            mensajes = estado.mensajes,
             icono = Icons.Outlined.ErrorOutline,
             colorIcono = Error,
             fondoIcono = FondoError,
             textoBoton = "Entendido",
-            onCerrar = { mensajesError = emptyList() }
+            onCerrar = viewModel::cerrarErrores
         )
     }
 
     if (mostrarAyudaContrasena) {
         AlertaLogin(
             titulo = "Cambio de contraseña",
-            mensajes = listOf(
-                "Para cambiar tu contraseña debes contactar a un administrador."
-            ),
+            mensajes = listOf("Para cambiar tu contraseña debes contactar a un administrador."),
             icono = Icons.Outlined.Info,
             colorIcono = Informacion,
             fondoIcono = FondoInformacion,
@@ -289,6 +247,7 @@ fun LoginView(navController: NavController) {
     }
 }
 
+// AlertaLogin(...) se mantiene sin cambios debajo de esta línea
 /**
  * Alerta reutilizable con el estilo del mockup: tarjeta blanca, ícono sobre
  * círculo de color suave, panel de mensajes y botón amarillo tipo píldora.

@@ -23,7 +23,8 @@ fun PerfilSupervisorDialog(
     cargando: Boolean,
     error: String?,
     onReintentar: () -> Unit,
-    onVolver: () -> Unit
+    onVolver: () -> Unit,
+    onCerrarSesion: () -> Unit
 ) {
     DialogoTarjeta(onCerrar = onVolver) {
         Text(
@@ -60,6 +61,10 @@ fun PerfilSupervisorDialog(
             }
         }
 
-        BotonContorno(texto = "Volver", onClick = onVolver, modifier = Modifier.fillMaxWidth())
-    }
+        BotonContorno(
+            texto = "Cerrar sesión",
+            onClick = onCerrarSesion,
+            modifier = Modifier.fillMaxWidth()
+        )
+        BotonContorno(texto = "Volver", onClick = onVolver, modifier = Modifier.fillMaxWidth())    }
 }

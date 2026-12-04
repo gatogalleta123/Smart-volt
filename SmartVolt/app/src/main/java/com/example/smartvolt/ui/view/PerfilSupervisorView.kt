@@ -12,6 +12,7 @@ import com.example.smartvolt.viewmodel.fabricaViewModel
 @Composable
 fun PerfilSupervisorView(
     onVolver: () -> Unit,
+    onCerrarSesion: () -> Unit,
     viewModel: PerfilSupervisorViewModel = viewModel(
         factory = fabricaViewModel { PerfilSupervisorViewModel() }
     )
@@ -23,6 +24,7 @@ fun PerfilSupervisorView(
         cargando = estado.cargando,
         error = estado.error,
         onReintentar = viewModel::cargar,
-        onVolver = onVolver
+        onVolver = onVolver,
+        onCerrarSesion = onCerrarSesion
     )
 }

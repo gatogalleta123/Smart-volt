@@ -6,6 +6,8 @@ import com.example.smartvolt.model.repository.supervisor.mock.MockIncidenciaRepo
 import com.example.smartvolt.model.repository.supervisor.mock.MockNotificacionRepository
 import com.example.smartvolt.model.repository.supervisor.mock.MockPersonalRepository
 import com.example.smartvolt.model.repository.supervisor.mock.MockSupervisorRepository
+import com.example.smartvolt.model.repository.auth.AuthRepository
+import com.example.smartvolt.model.repository.auth.mock.MockAuthRepository
 
 /**
  * Punto único de creación de los repositorios del supervisor.
@@ -19,7 +21,7 @@ object ProveedorRepositorios {
     val asistencia: AsistenciaSupervisorRepository by lazy { MockAsistenciaSupervisorRepository() }
     val incidencias: IncidenciaRepository by lazy { MockIncidenciaRepository() }
     val notificaciones: NotificacionRepository by lazy { MockNotificacionRepository() }
-
+    val auth: AuthRepository by lazy { MockAuthRepository() }   // <- nueva
     /**
      * Fecha "de hoy" (yyyy-MM-dd) que usan los ViewModels del supervisor.
      * Con datos mock se fija en la fecha de los datos sintéticos para que la demo

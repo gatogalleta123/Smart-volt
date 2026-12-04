@@ -28,14 +28,21 @@ import com.example.smartvolt.R
 import com.example.smartvolt.ui.theme.SmartVoltGradients
 import com.example.smartvolt.ui.theme.TextoSobreAzul
 import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalContext
+import com.example.smartvolt.model.local.preferences.PreferenciasSesion
+import com.example.smartvolt.model.navigation.destinoInicial
+import kotlinx.coroutines.flow.first
 
 @Composable
 fun SplashScreen(navController: NavController) {
-    // Temporizador de 3 segundos antes de navegar al Login
+    val contexto = LocalContext.current.applicationContext
+
+    // Tras 3 s: si hay sesión guardada entra directo a su pantalla; si no, va al Login
     LaunchedEffect(key1 = true) {
-        delay(3000) // 3000 ms (3 segundos)
-        navController.navigate(route = Destinos.Login.ruta) {
-            // Elimina la pantalla de Splash/Inicio del historial para no volver a ella con el botón "Atrás"
+        delay(3000)
+        val sesion = PreferenciasSesion(contexto).sesion.first()
+        val destino = sesion?.rol?.destinoInicial() ?: Destinos.Login
+        navController.navigate(route = destino.ruta) {
             popUpTo(route = Destinos.Inicio.ruta) { inclusive = true }
         }
     }
