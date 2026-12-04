@@ -71,32 +71,45 @@ class MarcaRepository(
      * y las marca como sincronizadas. Devuelve cuántas se enviaron.
      * Sin sesión no envía nada. Si falla la red, la marca sigue pendiente para reintentar.
      */
-    suspend fun sincronizarPendientes(): Int {
-        val trabajadorId = obtenerTrabajadorId() ?: return 0
+    /**
+     * Envía las marcas pendientes con el ID de la sesión. No lanza por fallos de red ni de
+     * servidor: los informa en el resultado. Las marcas fallidas siguen pendientes en Room.
+     */
+    suspend fun sincronizarPendientes(): ResultadoSincronizacion {
+        val trabajadorId = obtenerTrabajadorId()
+            ?: return ResultadoSincronizacion(sinSesion = true)
         val pendientes = dao.pendientesDeSincronizar()
-        if (pendientes.isEmpty()) return 0
+        if (pendientes.isEmpty()) return ResultadoSincronizacion()
 
         val formatoFecha = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
         var enviadas = 0
+        var rechazadas = 0
+        var ultimoCodigo: Int? = null
+
         for (entity in pendientes) {
             try {
-                val request = RegistrarMarcaRequest(
-                    id = entity.id,
-                    trabajadorId = trabajadorId,
-                    tipo = entity.tipo,
-                    estado = EstadoMarca.PENDIENTE,
-                    fechaHora = formatoFecha.format(Date(entity.creadoEn)),
-                    ubicacionFaena = entity.ubicacionFaena
+                val respuesta = api.registrarMarca(
+                    RegistrarMarcaRequest(
+                        id = entity.id,
+                        trabajadorId = trabajadorId,
+                        tipo = entity.tipo,
+                        estado = EstadoMarca.PENDIENTE,
+                        fechaHora = formatoFecha.format(Date(entity.creadoEn)),
+                        ubicacionFaena = entity.ubicacionFaena
+                    )
                 )
-                val respuesta = api.registrarMarca(request)
                 if (respuesta.isSuccessful) {
                     dao.marcarComoSincronizada(entity.id, EstadoMarca.VALIDADA)
                     enviadas++
+                } else {
+                    rechazadas++
+                    ultimoCodigo = respuesta.code()
                 }
             } catch (e: IOException) {
-                // Sin red: queda pendiente en Room. No se captura Exception para no tragar la cancelación de la corrutina
+                // Sin red no tiene sentido seguir con el resto
+                return ResultadoSincronizacion(enviadas, rechazadas, ultimoCodigo, sinConexion = true)
             }
         }
-        return enviadas
+        return ResultadoSincronizacion(enviadas, rechazadas, ultimoCodigo)
     }
 }

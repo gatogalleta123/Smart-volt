@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import retrofit2.HttpException
 import com.example.smartvolt.model.local.preferences.PreferenciasSesion
 import kotlinx.coroutines.flow.first
+import com.example.smartvolt.model.repository.ResultadoSincronizacion
 
 data class EstadoSincronizacion(
     val mensaje: String,
@@ -80,27 +81,9 @@ class AsistenciaViewModel(application: Application) : AndroidViewModel(applicati
             _sincronizando.value = true
             _estadoSincronizacion.value = null
             try {
-                val enviadas = repository.sincronizarPendientes()
-                val mensaje = when (enviadas) {
-                    0 -> "No hay marcas pendientes para sincronizar."
-                    1 -> "Se sincronizó 1 marca."
-                    else -> "Se sincronizaron $enviadas marcas."
-                }
-                _estadoSincronizacion.value = EstadoSincronizacion(mensaje, esError = false)
+                _estadoSincronizacion.value = repository.sincronizarPendientes().aEstado()
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: IOException) {
-                Log.e("AsistenciaViewModel", "No se pudo conectar con el servidor de asistencia", e)
-                _estadoSincronizacion.value = EstadoSincronizacion(
-                    "No se pudo conectar con el servidor. Verifica la IP configurada, que el backend esté activo y que el teléfono pueda acceder a esa red.",
-                    esError = true
-                )
-            } catch (e: HttpException) {
-                Log.e("AsistenciaViewModel", "El servidor rechazó la sincronización de asistencia", e)
-                _estadoSincronizacion.value = EstadoSincronizacion(
-                    "El servidor rechazó la sincronización (HTTP ${e.code()}). Revisa los datos de la marca y los registros del backend.",
-                    esError = true
-                )
             } catch (e: JsonParseException) {
                 Log.e("AsistenciaViewModel", "Respuesta inválida del servidor de asistencia", e)
                 _estadoSincronizacion.value = EstadoSincronizacion(
@@ -112,4 +95,18 @@ class AsistenciaViewModel(application: Application) : AndroidViewModel(applicati
             }
         }
     }
+}
+
+/** Traduce el resultado del repositorio al mensaje que ve el usuario. */
+internal fun ResultadoSincronizacion.aEstado(): EstadoSincronizacion = when {
+    sinSesion -> EstadoSincronizacion("Tu sesión expiró. Inicia sesión de nuevo para sincronizar.", true)
+    sinConexion -> EstadoSincronizacion(
+        "No se pudo conectar con el servidor. Las marcas siguen guardadas y se reintentarán después.", true
+    )
+    rechazadas > 0 -> EstadoSincronizacion(
+        "El servidor rechazó $rechazadas marca(s) (HTTP $codigoHttp). Se enviaron $enviadas.", true
+    )
+    enviadas == 0 -> EstadoSincronizacion("No hay marcas pendientes para sincronizar.", false)
+    enviadas == 1 -> EstadoSincronizacion("Se sincronizó 1 marca.", false)
+    else -> EstadoSincronizacion("Se sincronizaron $enviadas marcas.", false)
 }
