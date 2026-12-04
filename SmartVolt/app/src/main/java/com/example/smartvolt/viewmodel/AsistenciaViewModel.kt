@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
+import com.example.smartvolt.model.local.preferences.PreferenciasSesion
+import kotlinx.coroutines.flow.first
 
 data class EstadoSincronizacion(
     val mensaje: String,
@@ -28,8 +30,11 @@ data class EstadoSincronizacion(
 
 class AsistenciaViewModel(application: Application) : AndroidViewModel(application) {
 
+    private val preferencias = PreferenciasSesion(application)
+
     private val repository = MarcaRepository(
-        SmartVoltDatabase.getInstance(application).marcaDao()
+        dao = SmartVoltDatabase.getInstance(application).marcaDao(),
+        obtenerTrabajadorId = { preferencias.sesion.first()?.trabajadorId }
     )
 
     /** Marcas del mes guardadas en Room (las mismas que crea la pantalla Marcaje). */

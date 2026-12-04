@@ -8,26 +8,31 @@ import com.example.smartvolt.model.local.entity.MarcaEntity
 import com.example.smartvolt.model.local.entity.toEntity
 import com.example.smartvolt.model.local.entity.toModel
 import com.example.smartvolt.model.remote.RetrofitClient
+import com.example.smartvolt.model.remote.api.AsistenciaApiService
 import com.example.smartvolt.model.remote.dto.RegistrarMarcaRequest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import retrofit2.HttpException
+import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-class MarcaRepository(private val dao: MarcaDao) {
-
-    private val api = RetrofitClient.asistenciaApi
+/**
+ * @param obtenerTrabajadorId entrega el ID de la sesión activa, o null si no hay sesión.
+ * @param api inyectable para poder probar el repositorio con un doble de prueba.
+ */
+class MarcaRepository(
+    private val dao: MarcaDao,
+    private val obtenerTrabajadorId: suspend () -> Long?,
+    private val api: AsistenciaApiService = RetrofitClient.asistenciaApi
+) {
 
     fun observarMarcas(): Flow<List<RegistroMarca>> =
         dao.observarTodas().map { lista -> lista.map(MarcaEntity::toModel) }
 
-    /**
-     * Guarda la marca en la base de datos local (Room) como PENDIENTE.
-     */
+    /** Guarda la marca en la base de datos local (Room) como PENDIENTE. */
     suspend fun registrarMarcaLocal(
         tipo: TipoMarca,
         hora: String,
@@ -46,40 +51,7 @@ class MarcaRepository(private val dao: MarcaDao) {
         return marca
     }
 
-    /**
-     * Envía las marcas PENDIENTES a Spring Boot mediante Retrofit y actualiza su estado a VALIDADA.
-     */
-    suspend fun sincronizarPendientes(): Int {
-        val pendientes = dao.pendientesDeSincronizar()
-        if (pendientes.isEmpty()) return 0
-
-        var enviadas = 0
-
-        for (entity in pendientes) {
-            val request = RegistrarMarcaRequest(
-                id = entity.id,
-                trabajadorId = 2L,
-                tipo = entity.tipo,
-                estado = EstadoMarca.PENDIENTE,
-                fechaHora = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault())
-                    .format(Date(entity.creadoEn)),
-                ubicacionFaena = entity.ubicacionFaena
-            )
-
-            val respuesta = api.registrarMarca(request)
-            if (!respuesta.isSuccessful) {
-                throw HttpException(respuesta)
-            }
-
-            dao.marcarComoSincronizada(entity.id, EstadoMarca.VALIDADA)
-            enviadas++
-        }
-        return enviadas
-    }
-
-    /**
-     * Retorna el flujo de marcas del mes en curso (del 1 al último día del mes)
-     */
+    /** Retorna el flujo de marcas del mes en curso (del 1 al último día del mes). */
     fun observarMarcasDelMes(): Flow<List<RegistroMarca>> {
         val inicio = Calendar.getInstance().apply {
             set(Calendar.DAY_OF_MONTH, 1)
@@ -88,12 +60,43 @@ class MarcaRepository(private val dao: MarcaDao) {
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }
-        val fin = (inicio.clone() as Calendar).apply {
-            add(Calendar.MONTH, 1)
-        }
+        val fin = (inicio.clone() as Calendar).apply { add(Calendar.MONTH, 1) }
 
         return dao.observarEntre(inicio.timeInMillis, fin.timeInMillis)
             .map { lista -> lista.map(MarcaEntity::toModel) }
     }
 
+    /**
+     * Envía las marcas pendientes al backend con el ID del trabajador de la sesión
+     * y las marca como sincronizadas. Devuelve cuántas se enviaron.
+     * Sin sesión no envía nada. Si falla la red, la marca sigue pendiente para reintentar.
+     */
+    suspend fun sincronizarPendientes(): Int {
+        val trabajadorId = obtenerTrabajadorId() ?: return 0
+        val pendientes = dao.pendientesDeSincronizar()
+        if (pendientes.isEmpty()) return 0
+
+        val formatoFecha = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
+        var enviadas = 0
+        for (entity in pendientes) {
+            try {
+                val request = RegistrarMarcaRequest(
+                    id = entity.id,
+                    trabajadorId = trabajadorId,
+                    tipo = entity.tipo,
+                    estado = EstadoMarca.PENDIENTE,
+                    fechaHora = formatoFecha.format(Date(entity.creadoEn)),
+                    ubicacionFaena = entity.ubicacionFaena
+                )
+                val respuesta = api.registrarMarca(request)
+                if (respuesta.isSuccessful) {
+                    dao.marcarComoSincronizada(entity.id, EstadoMarca.VALIDADA)
+                    enviadas++
+                }
+            } catch (e: IOException) {
+                // Sin red: queda pendiente en Room. No se captura Exception para no tragar la cancelación de la corrutina
+            }
+        }
+        return enviadas
+    }
 }

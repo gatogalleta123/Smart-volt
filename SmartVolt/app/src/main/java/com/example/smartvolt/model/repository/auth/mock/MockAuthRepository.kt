@@ -7,14 +7,19 @@ import com.example.smartvolt.model.repository.auth.CredencialesInvalidasExceptio
 import com.example.smartvolt.model.repository.supervisor.mock.DatosMockSupervisor
 import kotlinx.coroutines.delay
 
-/** Cuentas ficticias, una por rol. No contienen datos reales. */
+/** Cuentas ficticias, una por rol. Los IDs coinciden con los datos de prueba del backend (02-data-smartvolt.sql). */
 class MockAuthRepository : AuthRepository {
 
-    private data class CuentaMock(val password: String, val nombre: String, val rol: RolUsuario)
+    private data class CuentaMock(
+        val password: String,
+        val nombre: String,
+        val rol: RolUsuario,
+        val trabajadorId: Long
+    )
 
     private val cuentas = mapOf(
-        "trabajador@smartvolt.cl" to CuentaMock("Hola#1234", "Juan Pérez", RolUsuario.TRABAJADOR),
-        "supervisor@smartvolt.cl" to CuentaMock("Super#1234", "Andrés Morales", RolUsuario.SUPERVISOR)
+        "trabajador@smartvolt.cl" to CuentaMock("Hola#1234", "Juan Pérez", RolUsuario.TRABAJADOR, 2L),
+        "supervisor@smartvolt.cl" to CuentaMock("Super#1234", "Andrés Morales", RolUsuario.SUPERVISOR, 1L)
     )
 
     override suspend fun iniciarSesion(correo: String, password: String): SesionUsuario {
@@ -22,6 +27,6 @@ class MockAuthRepository : AuthRepository {
         val correoNormalizado = correo.trim().lowercase()
         val cuenta = cuentas[correoNormalizado]
         if (cuenta == null || cuenta.password != password) throw CredencialesInvalidasException()
-        return SesionUsuario(correoNormalizado, cuenta.nombre, cuenta.rol)
+        return SesionUsuario(correoNormalizado, cuenta.nombre, cuenta.rol, cuenta.trabajadorId)
     }
 }

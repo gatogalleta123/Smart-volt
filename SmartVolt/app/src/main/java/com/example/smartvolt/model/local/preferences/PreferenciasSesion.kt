@@ -11,6 +11,7 @@ import com.example.smartvolt.model.domain.RolUsuario
 import com.example.smartvolt.model.domain.SesionUsuario
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import androidx.datastore.preferences.core.longPreferencesKey
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "smartvolt_prefs")
 
@@ -21,6 +22,7 @@ class PreferenciasSesion(private val context: Context) {
         val CORREO = stringPreferencesKey("correo")
         val NOMBRE = stringPreferencesKey("nombre")
         val ROL = stringPreferencesKey("rol")
+        val TRABAJADOR_ID = longPreferencesKey("trabajador_id")
     }
 
     val sesionActiva: Flow<Boolean> = context.dataStore.data
@@ -35,10 +37,13 @@ class PreferenciasSesion(private val context: Context) {
         val rol = prefs[ROL]
             ?.let { runCatching { RolUsuario.valueOf(it) }.getOrNull() }
             ?: return@map null
+        // Una sesión guardada antes de este cambio no tiene ID: obliga a iniciar sesión de nuevo
+        val trabajadorId = prefs[TRABAJADOR_ID] ?: return@map null
         SesionUsuario(
             correo = prefs[CORREO].orEmpty(),
             nombre = prefs[NOMBRE].orEmpty(),
-            rol = rol
+            rol = rol,
+            trabajadorId = trabajadorId
         )
     }
 
@@ -48,6 +53,7 @@ class PreferenciasSesion(private val context: Context) {
             prefs[CORREO] = sesion.correo
             prefs[NOMBRE] = sesion.nombre
             prefs[ROL] = sesion.rol.name
+            prefs[TRABAJADOR_ID] = sesion.trabajadorId
         }
     }
 

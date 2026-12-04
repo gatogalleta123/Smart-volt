@@ -8,7 +8,7 @@ import com.example.smartvolt.model.domain.TipoMarca
  */
 data class RegistrarMarcaRequest(
     val id: String,                  // UUID generado localmente en Room
-    val trabajadorId: Long = 2L,     // ID del trabajador en sesión
+    val trabajadorId: Long,          // ID del trabajador de la sesión activa
     val tipo: TipoMarca,
     val estado: EstadoMarca = EstadoMarca.PENDIENTE,
     val fechaHora: String,           // Formato ISO ("2026-10-23T08:15:00")
