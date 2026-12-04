@@ -25,7 +25,10 @@ import com.example.smartvolt.model.navigation.rutasConBarraSupervisor
 import com.example.smartvolt.ui.components.marcaje.PantallaEscanerQr
 import com.example.smartvolt.ui.components.navegacion.BarraNavegacionSmartVolt
 import com.example.smartvolt.ui.components.navegacion.ItemNavegacion
-
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 
 private const val DURACION_TRANSICION_MS = 250
 
@@ -55,6 +58,8 @@ fun SupervisorContainerView() {
     val abrirDetalleTrabajador: (String) -> Unit = { id ->
         abrir(DestinosSupervisor.DetalleTrabajador.crearRuta(id))
     }
+    var mostrarPerfil by rememberSaveable { mutableStateOf(false) }
+    val abrirPerfil = { mostrarPerfil = true }
     val volver: () -> Unit = { navController.popBackStack() }
 
     Scaffold(
@@ -128,7 +133,7 @@ fun SupervisorContainerView() {
                 DetalleTrabajadorView(
                     trabajadorId = id,
                     onVolver = volver
-                    // onVerUbicacion se conecta al diálogo en el commit 9
+
                 )
             }
             composable(DestinosSupervisor.RevisionesPendientes.ruta) {
@@ -146,7 +151,41 @@ fun SupervisorContainerView() {
             composable(DestinosSupervisor.EscanerQr.ruta) {
                 PantallaEscanerQr(onVolver = volver)
             }
+            composable(DestinosSupervisor.Inferior.Inicio.ruta) {
+                InicioSupervisorView(
+                    onIrAAsistencia = { irAPestana(DestinosSupervisor.Inferior.Asistencia.ruta) },
+                    onVerTodoElPersonal = { irAPestana(DestinosSupervisor.Inferior.Personal.ruta) },
+                    onTrabajadorClick = abrirDetalleTrabajador,
+                    onMenuClick = abrirPerfil,
+                    onEscanearQr = abrirEscaner
+                )
+            }
+            composable(DestinosSupervisor.Inferior.Personal.ruta) {
+                PersonalView(
+                    onTrabajadorClick = abrirDetalleTrabajador,
+                    onMenuClick = abrirPerfil,
+                    onEscanearQr = abrirEscaner
+                )
+            }
+            composable(DestinosSupervisor.Inferior.Asistencia.ruta) {
+                AsistenciaSupervisorView(
+                    onTrabajadorClick = abrirDetalleTrabajador,
+                    onRevisionesPendientes = { abrir(DestinosSupervisor.RevisionesPendientes.ruta) },
+                    onVerHistorial = { abrir(DestinosSupervisor.Historial.ruta) },
+                    onMenuClick = abrirPerfil,
+                    onEscanearQr = abrirEscaner
+                )
+            }
+            composable(DestinosSupervisor.Inferior.Avisos.ruta) {
+                NotificacionesView(
+                    onMenuClick = abrirPerfil,
+                    onEscanearQr = abrirEscaner
+                )
+            }
         }
+    }
+    if (mostrarPerfil) {
+        PerfilSupervisorView(onVolver = { mostrarPerfil = false })
     }
 }
 

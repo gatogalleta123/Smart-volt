@@ -56,25 +56,40 @@ import com.example.smartvolt.ui.util.fechaRelativa
 import com.example.smartvolt.viewmodel.DetalleTrabajadorUiState
 import com.example.smartvolt.viewmodel.DetalleTrabajadorViewModel
 import com.example.smartvolt.viewmodel.fabricaViewModel
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.example.smartvolt.ui.components.ubicacion.UbicacionMarcaDialog
 
 /** Versión con estado. [onVerUbicacion] se conecta al diálogo de ubicación en el commit 9. */
 @Composable
 fun DetalleTrabajadorView(
     trabajadorId: String,
     onVolver: () -> Unit,
-    onVerUbicacion: (MarcaPersonal) -> Unit = {},
     viewModel: DetalleTrabajadorViewModel = viewModel(
         factory = fabricaViewModel { DetalleTrabajadorViewModel(trabajadorId) }
     )
 ) {
     val estado by viewModel.estado.collectAsState()
+    var marcaUbicacion by remember { mutableStateOf<MarcaPersonal?>(null) }
 
     DetalleTrabajadorContent(
         estado = estado,
         onVolver = onVolver,
-        onVerUbicacion = onVerUbicacion,
+        onVerUbicacion = { marcaUbicacion = it },
         onReintentar = viewModel::cargar
     )
+
+    val faena = estado.faena
+    val marca = marcaUbicacion
+    if (marca != null && faena != null) {
+        UbicacionMarcaDialog(
+            marca = marca,
+            nombreFaena = faena.nombre,
+            perimetro = faena.perimetro,
+            onVolver = { marcaUbicacion = null }
+        )
+    }
 }
 
 @Composable
