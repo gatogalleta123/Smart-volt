@@ -3,6 +3,8 @@ package cl.smartvolt.smartvolt_api.exception;
 import cl.smartvolt.smartvolt_api.dto.ErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -13,6 +15,9 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    private static final String MENSAJE_NO_AUTENTICADO = "Debes iniciar sesión para acceder a este recurso.";
+    private static final String MENSAJE_SIN_PERMISO = "No tienes permisos para realizar esta acción.";
+
     @ExceptionHandler(CredencialesInvalidasException.class)
     public ResponseEntity<ErrorResponse> credencialesInvalidas(CredencialesInvalidasException e) {
         return responder(HttpStatus.UNAUTHORIZED, e.getMessage());
@@ -21,6 +26,24 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(CuentaInactivaException.class)
     public ResponseEntity<ErrorResponse> cuentaInactiva(CuentaInactivaException e) {
         return responder(HttpStatus.FORBIDDEN, e.getMessage());
+    }
+
+    /** Token mal formado, manipulado o expirado (lo reenvía ManejadorErroresSeguridad). */
+    @ExceptionHandler(TokenInvalidoException.class)
+    public ResponseEntity<ErrorResponse> tokenInvalido(TokenInvalidoException e) {
+        return responder(HttpStatus.UNAUTHORIZED, e.getMessage());
+    }
+
+    /** Petición sin token a una ruta protegida. El mensaje original de Spring está en inglés y no se expone. */
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErrorResponse> noAutenticado(AuthenticationException e) {
+        return responder(HttpStatus.UNAUTHORIZED, MENSAJE_NO_AUTENTICADO);
+    }
+
+    /** Usuario autenticado sin permiso (rol insuficiente o @PreAuthorize denegado). */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> accesoDenegado(AccessDeniedException e) {
+        return responder(HttpStatus.FORBIDDEN, MENSAJE_SIN_PERMISO);
     }
 
     /** Los servicios lanzan IllegalArgumentException cuando un recurso no existe. */
@@ -39,10 +62,5 @@ public class GlobalExceptionHandler {
 
     private ResponseEntity<ErrorResponse> responder(HttpStatus estado, String mensaje) {
         return ResponseEntity.status(estado).body(ErrorResponse.de(estado.value(), mensaje));
-    }
-
-        @ExceptionHandler(TokenInvalidoException.class)
-    public ResponseEntity<ErrorResponse> tokenInvalido(TokenInvalidoException e) {
-        return responder(HttpStatus.UNAUTHORIZED, e.getMessage());
     }
 }
