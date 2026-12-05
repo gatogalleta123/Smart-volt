@@ -1,21 +1,22 @@
 version: '3.8'
 
 services:
-  # Base de datos PostgreSQL
+  # Base de datos PostgreSQL (solo desarrollo local)
   postgres:
     image: postgres:16-alpine
     container_name: smartvolt_postgres
-    restart: always
+    restart: unless-stopped
     environment:
-      POSTGRES_DB: smartvolt
-      POSTGRES_USER: smartvolt
-      POSTGRES_PASSWORD: smartvolt123
+      POSTGRES_DB: ${DB_NAME:-smartvolt}
+      POSTGRES_USER: ${DB_USERNAME:-smartvolt}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en el archivo .env}
     ports:
-      - "5432:5432"
+      # Solo accesible desde tu propio equipo
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      # Ejecuta automáticamente los scripts de esquema y datos al arrancar por primera vez
-      - ./sql:/docker-entrypoint-initdb.d
+      # Se ejecutan solo la primera vez que se crea el volumen
+      - ./sql:/docker-entrypoint-initdb.d:ro
     networks:
       - smartvolt_network
 
@@ -25,16 +26,14 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: smartvolt_backend
-    restart: always
+    restart: unless-stopped
     ports:
       - "8080:8080"
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/smartvolt
-      SPRING_DATASOURCE_USERNAME: smartvolt
-      SPRING_DATASOURCE_PASSWORD: smartvolt123
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
-      SPRING_JPA_SHOW_SQL: "true"
-      SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.PostgreSQLDialect
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-smartvolt}
+      DB_USERNAME: ${DB_USERNAME:-smartvolt}
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en el archivo .env}
     depends_on:
       - postgres
     networks:
