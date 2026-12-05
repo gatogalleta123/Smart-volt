@@ -1,3 +1,4 @@
+
 @echo off
 setlocal EnableExtensions
 title SmartVolt - Iniciar servicios
@@ -28,21 +29,21 @@ if errorlevel 1 (
 )
 echo [OK] Docker esta funcionando.
 
-REM Comprobar puerto 5432 (PostgreSQL)
+REM Comprobar puerto 5433 (PostgreSQL de Docker)
 set "POSTGRES_ID="
 for /f "delims=" %%i in ('docker compose ps -q postgres 2^>nul') do set "POSTGRES_ID=%%i"
 
 if not defined POSTGRES_ID (
     echo.
-    echo [2/5] Comprobando puerto 5432...
-    powershell -NoProfile -Command "if (Get-NetTCPConnection -LocalPort 5432 -State Listen -ErrorAction SilentlyContinue) { exit 1 } else { exit 0 }"
+    echo [2/5] Comprobando puerto 5433...
+    powershell -NoProfile -Command "if (Get-NetTCPConnection -LocalPort 5433 -State Listen -ErrorAction SilentlyContinue) { exit 1 } else { exit 0 }"
     if errorlevel 1 (
-        echo [ERROR] El puerto 5432 esta ocupado por otro servicio PostgreSQL local.
-        echo Deten la instancia local de PostgreSQL y vuelve a intentar.
+        echo [ERROR] El puerto 5433 esta ocupado por otro servicio.
+        echo Libera el puerto 5433 o modifica el puerto local en docker-compose.yml.
         pause
         exit /b 1
     )
-    echo [OK] Puerto 5432 disponible.
+    echo [OK] Puerto 5433 disponible.
 ) else (
     echo [2/5] Ya existe un contenedor PostgreSQL del proyecto.
 )
@@ -101,7 +102,7 @@ echo ==========================================
 echo       SMARTVOLT ESTA FUNCIONANDO
 echo ==========================================
 echo.
-echo PostgreSQL: localhost:5432 (BD: smartvolt, User: smartvolt)
+echo PostgreSQL: localhost:5433 (BD: smartvolt, User: smartvolt)
 echo Backend:    http://localhost:8080
 echo API Marca:  http://localhost:8080/api/v1/asistencia/marcas/trabajador/2
 echo.

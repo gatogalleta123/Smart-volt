@@ -1,3 +1,4 @@
+
 #!/usr/bin/env bash
 
 set -Eeuo pipefail
@@ -54,17 +55,21 @@ fi
 printf '[OK] Docker está funcionando.\n'
 
 POSTGRES_CONTAINER="$(docker compose ps -q postgres 2>/dev/null || true)"
+
 if [[ -z "$POSTGRES_CONTAINER" ]]; then
-    printf '\n[2/5] Comprobando el puerto 5432...\n'
+    printf '\n[2/5] Comprobando el puerto 5433...\n'
+
     if command -v lsof >/dev/null 2>&1; then
-        PROCESO_PUERTO="$(lsof -nP -iTCP:5432 -sTCP:LISTEN 2>/dev/null || true)"
+        PROCESO_PUERTO="$(lsof -nP -iTCP:5433 -sTCP:LISTEN 2>/dev/null || true)"
+
         if [[ -n "$PROCESO_PUERTO" ]]; then
             printf '%s\n' "$PROCESO_PUERTO"
-            printf 'Detén el servicio PostgreSQL local y vuelve a ejecutar el script.\n'
-            fallar "El puerto 5432 está ocupado y Docker no puede publicar PostgreSQL."
+            printf 'Detén el servicio que utiliza el puerto 5433 y vuelve a ejecutar el script.\n'
+            fallar "El puerto 5433 está ocupado y Docker no puede publicar PostgreSQL."
         fi
     fi
-    printf '[OK] Puerto 5432 disponible.\n'
+
+    printf '[OK] Puerto 5433 disponible.\n'
 else
     printf '[2/5] Ya existe un contenedor PostgreSQL del proyecto.\n'
 fi
@@ -87,6 +92,7 @@ abrir_terminal_logs_backend
 
 printf '\n[5/5] Esperando a que el backend responda...\n'
 BACKEND_LISTO=false
+
 for ((intento = 1; intento <= 60; intento++)); do
     if curl --silent --show-error --fail --output /dev/null --max-time 3 \
         http://localhost:8080/api/v1/asistencia/marcas/trabajador/2 2>/dev/null; then
@@ -104,7 +110,7 @@ fi
 printf '\n==========================================\n'
 printf '       SMARTVOLT ESTÁ FUNCIONANDO\n'
 printf '==========================================\n'
-printf 'PostgreSQL: localhost:5432 (BD: smartvolt)\n'
+printf 'PostgreSQL: localhost:5433 (BD: smartvolt)\n'
 printf 'Backend:    http://localhost:8080\n'
 printf 'API Marca:  http://localhost:8080/api/v1/asistencia/marcas/trabajador/2\n'
 printf 'Los contenedores continúan ejecutándose.\n\n'
