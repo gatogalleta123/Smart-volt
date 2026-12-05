@@ -1,4 +1,4 @@
-version: '3.8'
+version: "3.8"
 
 services:
   # Base de datos PostgreSQL (solo desarrollo local)
@@ -20,12 +20,16 @@ services:
     networks:
       - smartvolt_network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-smartvolt} -d ${DB_NAME:-smartvolt}"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${DB_USERNAME:-smartvolt} -d ${DB_NAME:-smartvolt}",
+        ]
       interval: 5s
       timeout: 5s
       retries: 10
 
-  # Backend de Spring Boot
+    # Backend de Spring Boot
   backend:
     build:
       context: .
@@ -33,7 +37,9 @@ services:
     container_name: smartvolt_backend
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      # Solo tu equipo (el emulador Android entra por 10.0.2.2:8080).
+      # Para probar con un celular físico en la misma red, cambiar a "8080:8080".
+      - "127.0.0.1:8080:8080"
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-smartvolt}
@@ -41,6 +47,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en el archivo .env}
       JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en el archivo .env}
       JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-15m}
+      SWAGGER_USER: ${SWAGGER_USER:?Define SWAGGER_USER en el archivo .env}
+      SWAGGER_PASSWORD: ${SWAGGER_PASSWORD:?Define SWAGGER_PASSWORD en el archivo .env}
     depends_on:
       postgres:
         condition: service_healthy

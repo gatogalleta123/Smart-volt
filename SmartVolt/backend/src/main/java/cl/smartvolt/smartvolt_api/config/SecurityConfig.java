@@ -6,6 +6,7 @@ import cl.smartvolt.smartvolt_api.service.JwtService;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -22,16 +23,14 @@ public class SecurityConfig {
 
     /**
      * Rutas accesibles sin token. Todo lo demás (incluido /api/**) exige un JWT válido.
-     * Swagger solo responde en el perfil dev (en prod springdoc está desactivado).
+     * Swagger no está aquí: en dev lo protege SwaggerSecurityConfig con usuario y contraseña,
+     * y en prod está desactivado (sus rutas quedan bajo anyRequest().authenticated()).
      */
     private static final String[] RUTAS_PUBLICAS = {
             "/api/v1/auth/login",
             "/error",
             "/actuator/health",
-            "/actuator/health/**",
-            "/v3/api-docs/**",
-            "/swagger-ui/**",
-            "/swagger-ui.html"
+            "/actuator/health/**"
     };
 
     /** Verifica contraseñas guardadas con hash BCrypt ($2a$...). */
@@ -47,6 +46,7 @@ public class SecurityConfig {
      * - Los 401 y 403 se devuelven como ErrorResponse en JSON.
      */
     @Bean
+    @Order(2) // Cadena general: va después de la de Swagger (que solo existe en dev)
     public SecurityFilterChain filterChain(HttpSecurity http,
                                            JwtService jwtService,
                                            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver)
