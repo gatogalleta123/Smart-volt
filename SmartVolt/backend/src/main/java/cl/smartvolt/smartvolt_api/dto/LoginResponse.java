@@ -16,4 +16,10 @@ public class LoginResponse {
     private String cargo;
     private Long faenaId;
     private String faenaNombre;
+
+    /** JWT que la app debe enviar en el header "Authorization: Bearer <token>". */
+    private String accessToken;
+    private String tokenType;
+    /** Segundos de vida del token, para que la app sepa cuándo debe volver a iniciar sesión. */
+    private Long expiresInSeconds;
 }

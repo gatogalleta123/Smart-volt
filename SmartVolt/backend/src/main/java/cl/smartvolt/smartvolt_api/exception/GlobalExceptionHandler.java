@@ -40,4 +40,9 @@ public class GlobalExceptionHandler {
     private ResponseEntity<ErrorResponse> responder(HttpStatus estado, String mensaje) {
         return ResponseEntity.status(estado).body(ErrorResponse.de(estado.value(), mensaje));
     }
+
+        @ExceptionHandler(TokenInvalidoException.class)
+    public ResponseEntity<ErrorResponse> tokenInvalido(TokenInvalidoException e) {
+        return responder(HttpStatus.UNAUTHORIZED, e.getMessage());
+    }
 }
