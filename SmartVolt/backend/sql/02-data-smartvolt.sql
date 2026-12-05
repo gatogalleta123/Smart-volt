@@ -1,6 +1,7 @@
 -- =========================================================
 -- DATOS SINTÉTICOS DE PRUEBA (SmartVolt)
 -- Contraseña de TODOS los usuarios: SmartVolt@2026
+-- Hash BCrypt ($2a$, costo 10) verificado contra esa contraseña.
 -- Las marcas se generan con CURRENT_DATE para que siempre haya datos de "hoy".
 -- =========================================================
 
@@ -16,14 +17,14 @@ INSERT INTO trabajadores (
     rut, nombre_completo, correo, password_hash, rol, cargo, area_trabajo,
     tipo_contrato, horas_semanales, sueldo_bruto, sueldo_liquido, faena_id, activo
 ) VALUES
-('14.582.930-K', 'Carlos Mendoza', 'carlos.mendoza@smartvolt.cl', '$2a$10$dCZppf07IAmZJzAnDmS2Ou0X0/T8QqfK/M6UBU9KV1ygbcItPuQam', 'ADMINISTRADOR', 'Administrador de Faena', 'Administración', 'INDEFINIDO', 45, 2200000.00, 1845000.00, 2, TRUE),
-('18.234.567-8', 'Juan Pérez', 'juan.perez@smartvolt.cl', '$2a$10$dCZppf07IAmZJzAnDmS2Ou0X0/T8QqfK/M6UBU9KV1ygbcItPuQam', 'TRABAJADOR', 'Técnico Liniero', 'Mantenimiento Eléctrico', 'INDEFINIDO', 45, 1350000.00, 1150000.00, 2, TRUE),
-('19.876.543-2', 'Pedro Gómez', 'pedro.gomez@smartvolt.cl', '$2a$10$dCZppf07IAmZJzAnDmS2Ou0X0/T8QqfK/M6UBU9KV1ygbcItPuQam', 'TRABAJADOR', 'Electricista Faena', 'Instalaciones', 'INDEFINIDO', 45, 1200000.00, 1020000.00, 2, TRUE),
-('16.432.109-5', 'Roberto Silva', 'roberto.silva@smartvolt.cl', '$2a$10$dCZppf07IAmZJzAnDmS2Ou0X0/T8QqfK/M6UBU9KV1ygbcItPuQam', 'TRABAJADOR', 'Operador de Maquinaria', 'Operaciones', 'PLAZO_FIJO', 45, 1150000.00, 980000.00, 2, TRUE),
-('17.654.321-0', 'Diego Morales', 'diego.morales@smartvolt.cl', '$2a$10$dCZppf07IAmZJzAnDmS2Ou0X0/T8QqfK/M6UBU9KV1ygbcItPuQam', 'TRABAJADOR', 'Prevencionista de Riesgos', 'Seguridad HSEQ', 'INDEFINIDO', 45, 1550000.00, 1350000.00, 2, TRUE),
-('20.123.456-7', 'Ana Torres', 'ana.torres@smartvolt.cl', '$2a$10$dCZppf07IAmZJzAnDmS2Ou0X0/T8QqfK/M6UBU9KV1ygbcItPuQam', 'SUPERVISOR', 'Supervisora de Obras', 'Supervisión', 'INDEFINIDO', 45, 1800000.00, 1500000.00, 1, TRUE),
-('15.987.654-3', 'Luis Castro', 'luis.castro@smartvolt.cl', '$2a$10$dCZppf07IAmZJzAnDmS2Ou0X0/T8QqfK/M6UBU9KV1ygbcItPuQam', 'TRABAJADOR', 'Albañil Especializado', 'Obras Civiles', 'POR_OBRA', 45, 950000.00, 810000.00, 1, TRUE),
-('13.456.789-1', 'Andrés Morales', 'andres.morales@smartvolt.cl', '$2a$10$dCZppf07IAmZJzAnDmS2Ou0X0/T8QqfK/M6UBU9KV1ygbcItPuQam', 'SUPERVISOR', 'Supervisor de obra · SmartVolt', 'Supervisión', 'INDEFINIDO', 45, 1900000.00, 1580000.00, 2, TRUE);
+('14.582.930-K', 'Carlos Mendoza', 'carlos.mendoza@smartvolt.cl', '$2a$10$uP9Gf3vK6y4ksayGSXlQ5OeSnjS2lW1DRvJ2o0JkJEcGwAWYzDTEK', 'ADMINISTRADOR', 'Administrador de Faena', 'Administración', 'INDEFINIDO', 45, 2200000.00, 1845000.00, 2, TRUE),
+('18.234.567-8', 'Juan Pérez', 'juan.perez@smartvolt.cl', '$2a$10$uP9Gf3vK6y4ksayGSXlQ5OeSnjS2lW1DRvJ2o0JkJEcGwAWYzDTEK', 'TRABAJADOR', 'Técnico Liniero', 'Mantenimiento Eléctrico', 'INDEFINIDO', 45, 1350000.00, 1150000.00, 2, TRUE),
+('19.876.543-2', 'Pedro Gómez', 'pedro.gomez@smartvolt.cl', '$2a$10$uP9Gf3vK6y4ksayGSXlQ5OeSnjS2lW1DRvJ2o0JkJEcGwAWYzDTEK', 'TRABAJADOR', 'Electricista Faena', 'Instalaciones', 'INDEFINIDO', 45, 1200000.00, 1020000.00, 2, TRUE),
+('16.432.109-5', 'Roberto Silva', 'roberto.silva@smartvolt.cl', '$2a$10$uP9Gf3vK6y4ksayGSXlQ5OeSnjS2lW1DRvJ2o0JkJEcGwAWYzDTEK', 'TRABAJADOR', 'Operador de Maquinaria', 'Operaciones', 'PLAZO_FIJO', 45, 1150000.00, 980000.00, 2, TRUE),
+('17.654.321-0', 'Diego Morales', 'diego.morales@smartvolt.cl', '$2a$10$uP9Gf3vK6y4ksayGSXlQ5OeSnjS2lW1DRvJ2o0JkJEcGwAWYzDTEK', 'TRABAJADOR', 'Prevencionista de Riesgos', 'Seguridad HSEQ', 'INDEFINIDO', 45, 1550000.00, 1350000.00, 2, TRUE),
+('20.123.456-7', 'Ana Torres', 'ana.torres@smartvolt.cl', '$2a$10$uP9Gf3vK6y4ksayGSXlQ5OeSnjS2lW1DRvJ2o0JkJEcGwAWYzDTEK', 'SUPERVISOR', 'Supervisora de Obras', 'Supervisión', 'INDEFINIDO', 45, 1800000.00, 1500000.00, 1, TRUE),
+('15.987.654-3', 'Luis Castro', 'luis.castro@smartvolt.cl', '$2a$10$uP9Gf3vK6y4ksayGSXlQ5OeSnjS2lW1DRvJ2o0JkJEcGwAWYzDTEK', 'TRABAJADOR', 'Albañil Especializado', 'Obras Civiles', 'POR_OBRA', 45, 950000.00, 810000.00, 1, TRUE),
+('13.456.789-1', 'Andrés Morales', 'andres.morales@smartvolt.cl', '$2a$10$uP9Gf3vK6y4ksayGSXlQ5OeSnjS2lW1DRvJ2o0JkJEcGwAWYzDTEK', 'SUPERVISOR', 'Supervisor de obra · SmartVolt', 'Supervisión', 'INDEFINIDO', 45, 1900000.00, 1580000.00, 2, TRUE);
 
 -- 3. Marcas de asistencia (HOY y AYER, relativas a la fecha actual)
 INSERT INTO marcas_asistencia (
