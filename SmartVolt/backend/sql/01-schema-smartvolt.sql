@@ -129,6 +129,34 @@ CREATE TABLE avisos_faena (
 );
 
 -- =========================================================
+-- TABLA: SOLICITUDES DE CORRECCIÓN (ADMINISTRADOR)
+-- =========================================================
+create table solicitudes_correccion (
+   id               serial primary key,
+   tipo_solicitud   varchar(30) not null,
+   estado_solicitud varchar(20) not null default 'PENDIENTE',
+   trabajador_id    int not null,
+   marca_id         varchar(36),
+   descripcion      text not null,
+   solicitado_por   varchar(120) not null,
+   motivo_rechazo   text,
+   resolucion       text,
+   creado_en        timestamp not null default current_timestamp,
+   constraint fk_solicitud_trabajador foreign key ( trabajador_id )
+      references trabajadores ( id )
+         on delete cascade,
+   constraint fk_solicitud_marca foreign key ( marca_id )
+      references marcas_asistencia ( id )
+         on delete set null,
+   constraint chk_tipo_solicitud check ( tipo_solicitud in ( 'OLVIDO_SALIDA',
+                                                             'MARCA_INDEBIDA' ) ),
+   constraint chk_estado_solicitud
+      check ( estado_solicitud in ( 'PENDIENTE',
+                                    'APROBADA',
+                                    'RECHAZADA' ) )
+);
+
+-- =========================================================
 -- ÍNDICES DE RENDIMIENTO
 -- =========================================================
 CREATE INDEX idx_incidencias_trabajador_estado ON incidencias (trabajador_id, estado_incidencia);
@@ -138,3 +166,8 @@ CREATE INDEX idx_trabajadores_rut ON trabajadores(rut);
 CREATE INDEX idx_marcas_trabajador ON marcas_asistencia(trabajador_id);
 CREATE INDEX idx_marcas_fecha_hora ON marcas_asistencia(fecha_hora DESC);
 CREATE INDEX idx_marcas_estado ON marcas_asistencia(estado_marca);
+create INDEX idx_solicitudes_trabajador_estado on
+   solicitudes_correccion (
+      trabajador_id,
+      estado_solicitud
+   );
