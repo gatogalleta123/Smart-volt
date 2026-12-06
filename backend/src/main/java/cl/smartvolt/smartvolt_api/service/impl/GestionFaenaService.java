@@ -5,8 +5,8 @@ import cl.smartvolt.smartvolt_api.dto.TrabajadorFaenaResponse;
 public interface GestionFaenaService {
 
     /**
-     * Permite al supervisor o administrador activar/desactivar la cuenta de un
-     * trabajador.
+     * Permite al administrador activar/desactivar la cuenta de un trabajador.
+     * actorId (del JWT) impide que se desactive a sí mismo.
      */
-    TrabajadorFaenaResponse cambiarEstadoTrabajador(Long trabajadorId, Boolean activo);
+    TrabajadorFaenaResponse cambiarEstadoTrabajador(Long trabajadorId, Boolean activo, Long actorId);
 }
