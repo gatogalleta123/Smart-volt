@@ -15,7 +15,7 @@ services:
       - "127.0.0.1:5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      # Se ejecutan solo la primera vez que se crea el volumen
+      # Se ejecutan solo la primera vez que se crea el volumen (en orden alfabético: 01 → 05)
       - ./sql:/docker-entrypoint-initdb.d:ro
     networks:
       - smartvolt_network
@@ -41,7 +41,9 @@ services:
       # Para probar con un celular físico en la misma red, cambiar a "8080:8080".
       - "127.0.0.1:8080:8080"
     environment:
-      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      # Fijo en dev: este compose es solo para desarrollo local (Swagger habilitado).
+      # En Render el perfil por defecto es prod.
+      SPRING_PROFILES_ACTIVE: dev
       DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-smartvolt}
       DB_USERNAME: ${DB_USERNAME:-smartvolt}
       DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en el archivo .env}

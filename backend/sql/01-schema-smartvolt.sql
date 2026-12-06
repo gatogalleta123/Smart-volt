@@ -1,9 +1,16 @@
 -- =========================================================
--- SISTEMA CONTROL DE ASISTENCIA EN FAENA - SMARTVOLT
--- Script DDL para PostgreSQL
+-- SCRIPT DESTRUCTIVO: SOLO PARA DESARROLLO LOCAL (docker).
+-- Borra y recrea las tablas principales. NO lo ejecutes en Supabase de producción
+-- con datos reales: usa scripts de migración incrementales.
 -- =========================================================
 
--- 1. Eliminación de tablas en orden jerárquico inverso
+-- 1. Eliminación de tablas en orden jerárquico inverso.
+--    Se incluyen solicitudes_correccion y refresh_tokens: antes quedaban fuera, y al
+--    borrar "trabajadores ... CASCADE" se perdía su clave foránea sin poder recrearla
+--    (03-refresh-tokens usa IF NOT EXISTS) o el CREATE de solicitudes fallaba al repetir el script.
+--    auditoria_eventos no se borra a propósito: no tiene FK y conserva el historial.
+DROP TABLE IF EXISTS refresh_tokens CASCADE;
+DROP TABLE IF EXISTS solicitudes_correccion CASCADE;
 DROP TABLE IF EXISTS avisos_faena CASCADE;
 DROP TABLE IF EXISTS incidencias CASCADE;
 DROP TABLE IF EXISTS marcas_asistencia CASCADE;

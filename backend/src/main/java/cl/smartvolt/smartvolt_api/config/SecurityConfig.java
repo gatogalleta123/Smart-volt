@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -16,6 +17,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @Configuration
@@ -39,6 +41,16 @@ public class SecurityConfig {
             "/actuator/health/**"
     };
 
+    /** La API solo devuelve JSON: ningún recurso (script, imagen, frame) debe cargarse desde sus respuestas. */
+    private static final String CSP_API = "default-src 'none'; frame-ancestors 'none'";
+
+    /** La app móvil no usa el navegador: se deniegan todas las capacidades del dispositivo. */
+    private static final String PERMISSIONS_POLICY =
+            "geolocation=(), camera=(), microphone=(), payment=(), usb=(), bluetooth=()";
+
+    /** 1 año. Solo se envía sobre HTTPS (Render termina TLS y reenvía X-Forwarded-Proto). */
+    private static final long HSTS_SEGUNDOS = 31_536_000L;
+
     /** Verifica contraseñas guardadas con hash BCrypt ($2a$...). */
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -51,6 +63,7 @@ public class SecurityConfig {
      * - JwtAuthenticationFilter autentica al usuario a partir del header Authorization y
      *   rechaza los access tokens revocados por logout.
      * - Los 401 y 403 se devuelven como ErrorResponse en JSON.
+     * - Cabeceras de seguridad estrictas y CORS cerrado (ver CorsConfig): solo consume la app móvil.
      */
     @Bean
     @Order(2) // Cadena general: va después de la de Swagger (que solo existe en dev)
@@ -66,6 +79,15 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
+                .cors(Customizer.withDefaults()) // usa el bean corsConfigurationSource (cerrado por defecto)
+                .headers(headers -> headers
+                        .httpStrictTransportSecurity(hsts -> hsts
+                                .includeSubDomains(true)
+                                .maxAgeInSeconds(HSTS_SEGUNDOS))
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(CSP_API))
+                        .referrerPolicy(ref -> ref.policy(ReferrerPolicy.NO_REFERRER))
+                        .permissionsPolicyHeader(permisos -> permisos.policy(PERMISSIONS_POLICY))
+                        .frameOptions(frame -> frame.deny()))
                 .sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(errores -> errores
                         .authenticationEntryPoint(manejadorErrores)

@@ -14,6 +14,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 
 /**
  * Protege Swagger con usuario y contraseña (HTTP Basic) definidos por variables de entorno.
@@ -53,6 +54,11 @@ public class SwaggerSecurityConfig {
         http
                 .securityMatcher(RUTAS_SWAGGER)
                 .csrf(AbstractHttpConfigurer::disable) // Swagger solo hace GET a estas rutas
+                // Cabeceras más laxas que la API: sin CSP, porque Swagger UI necesita scripts y
+                // estilos en línea. Se mantienen nosniff, X-Frame-Options y Referrer-Policy.
+                .headers(headers -> headers
+                        .referrerPolicy(ref -> ref.policy(ReferrerPolicy.NO_REFERRER))
+                        .frameOptions(frame -> frame.deny()))
                 .sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .userDetailsService(new InMemoryUserDetailsManager(usuarioSwagger))
                 .httpBasic(Customizer.withDefaults()) // El navegador muestra la ventana de usuario/contraseña
