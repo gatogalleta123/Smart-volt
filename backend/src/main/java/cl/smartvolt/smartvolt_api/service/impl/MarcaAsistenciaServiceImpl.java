@@ -13,9 +13,12 @@ import cl.smartvolt.smartvolt_api.model.Incidencia;
 import cl.smartvolt.smartvolt_api.model.MarcaAsistencia;
 import cl.smartvolt.smartvolt_api.model.Trabajador;
 import cl.smartvolt.smartvolt_api.model.enums.EstadoIncidencia;
+import cl.smartvolt.smartvolt_api.model.enums.ResultadoAuditoria;
+import cl.smartvolt.smartvolt_api.model.enums.TipoEventoAuditoria;
 import cl.smartvolt.smartvolt_api.repository.IncidenciaRepository;
 import cl.smartvolt.smartvolt_api.repository.MarcaAsistenciaRepository;
 import cl.smartvolt.smartvolt_api.repository.TrabajadorRepository;
+import cl.smartvolt.smartvolt_api.service.AuditoriaService;
 import cl.smartvolt.smartvolt_api.service.MarcaAsistenciaService;
 import cl.smartvolt.smartvolt_api.service.validacion.ResultadoUbicacion;
 import cl.smartvolt.smartvolt_api.service.validacion.ValidadorTemporal;
@@ -41,12 +44,16 @@ public class MarcaAsistenciaServiceImpl implements MarcaAsistenciaService {
     private final IncidenciaRepository incidenciaRepository;
     private final ValidadorUbicacion validadorUbicacion;
     private final ValidadorTemporal validadorTemporal;
+    private final AuditoriaService auditoria;
 
     @Override
     @Transactional
     public MarcaAsistenciaResponse registrarMarca(RegistrarMarcaRequest request, Long trabajadorId) {
         // La identidad es la del JWT: un trabajador no puede marcar a nombre de otro
         if (request.getTrabajadorId() != null && !request.getTrabajadorId().equals(trabajadorId)) {
+            auditoria.registrar(TipoEventoAuditoria.MARCA_SUPLANTACION, ResultadoAuditoria.FALLO,
+                    "trabajador:" + request.getTrabajadorId(),
+                    "Intento de registrar una marca a nombre de otro trabajador.");
             throw new AccessDeniedException(MENSAJE_SIN_PERMISO);
         }
 
@@ -54,6 +61,9 @@ public class MarcaAsistenciaServiceImpl implements MarcaAsistenciaService {
         Optional<MarcaAsistencia> existente = marcaRepository.findById(request.getId());
         if (existente.isPresent()) {
             if (!existente.get().getTrabajador().getId().equals(trabajadorId)) {
+                auditoria.registrar(TipoEventoAuditoria.MARCA_SUPLANTACION, ResultadoAuditoria.FALLO,
+                        "marca:" + request.getId(),
+                        "Intento de reutilizar el UUID de una marca de otro trabajador.");
                 throw new AccessDeniedException(MENSAJE_SIN_PERMISO);
             }
             return mapToResponse(existente.get());
@@ -111,6 +121,12 @@ public class MarcaAsistenciaServiceImpl implements MarcaAsistenciaService {
                     .observaciones(ubicacion.detalle())
                     .build());
         }
+
+        // 4. Auditoría (se guarda solo si la transacción se confirma; no incluye coordenadas)
+        auditoria.registrar(TipoEventoAuditoria.MARCA_REGISTRADA, ResultadoAuditoria.OK,
+                "marca:" + guardada.getId(),
+                "tipo=" + guardada.getTipo() + " estado=" + guardada.getEstado()
+                        + (ubicacion.generaIncidencia() ? " incidencia=" + ubicacion.incidencia() : ""));
 
         return mapToResponse(guardada);
     }

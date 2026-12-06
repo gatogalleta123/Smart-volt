@@ -8,10 +8,13 @@ import cl.smartvolt.smartvolt_api.model.Trabajador;
 import cl.smartvolt.smartvolt_api.model.enums.EstadoMarca;
 import cl.smartvolt.smartvolt_api.model.enums.EstadoMarcaAdmin;
 import cl.smartvolt.smartvolt_api.model.enums.EstadoSolicitud;
+import cl.smartvolt.smartvolt_api.model.enums.ResultadoAuditoria;
+import cl.smartvolt.smartvolt_api.model.enums.TipoEventoAuditoria;
 import cl.smartvolt.smartvolt_api.model.enums.TipoMarca;
 import cl.smartvolt.smartvolt_api.repository.MarcaAsistenciaRepository;
 import cl.smartvolt.smartvolt_api.repository.SolicitudCorreccionRepository;
 import cl.smartvolt.smartvolt_api.repository.TrabajadorRepository;
+import cl.smartvolt.smartvolt_api.service.AuditoriaService;
 import cl.smartvolt.smartvolt_api.service.admin.AdminSolicitudesService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -31,6 +34,7 @@ public class AdminSolicitudesServiceImpl implements AdminSolicitudesService {
     private final SolicitudCorreccionRepository solicitudRepository;
     private final MarcaAsistenciaRepository marcaRepository;
     private final TrabajadorRepository trabajadorRepository;
+    private final AuditoriaService auditoria;
 
     @Override
     @Transactional(readOnly = true)
@@ -66,6 +70,10 @@ public class AdminSolicitudesServiceImpl implements AdminSolicitudesService {
         }
 
         SolicitudCorreccion guardada = solicitudRepository.save(s);
+
+        auditoria.registrar(TipoEventoAuditoria.SOLICITUD_APROBADA, ResultadoAuditoria.OK,
+                "solicitud:" + id,
+                "tipo=" + s.getTipo() + " trabajador=" + s.getTrabajador().getId());
         return mapToDTO(guardada);
     }
 
@@ -80,6 +88,10 @@ public class AdminSolicitudesServiceImpl implements AdminSolicitudesService {
         s.setResolucion("Rechazado por " + resolutor + " · " + LocalDateTime.now().toLocalDate());
 
         SolicitudCorreccion guardada = solicitudRepository.save(s);
+
+        auditoria.registrar(TipoEventoAuditoria.SOLICITUD_RECHAZADA, ResultadoAuditoria.OK,
+                "solicitud:" + id,
+                "tipo=" + s.getTipo() + " trabajador=" + s.getTrabajador().getId());
         return mapToDTO(guardada);
     }
 

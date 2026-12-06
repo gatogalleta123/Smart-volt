@@ -7,6 +7,7 @@ import cl.smartvolt.smartvolt_api.model.Faena;
 import cl.smartvolt.smartvolt_api.model.Trabajador;
 import cl.smartvolt.smartvolt_api.repository.FaenaRepository;
 import cl.smartvolt.smartvolt_api.repository.TrabajadorRepository;
+import cl.smartvolt.smartvolt_api.service.AuditoriaService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -25,13 +26,15 @@ class AdminFaenasServiceImplTest {
 
     private FaenaRepository faenaRepository;
     private TrabajadorRepository trabajadorRepository;
+    private AuditoriaService auditoria;
     private AdminFaenasServiceImpl servicio;
 
     @BeforeEach
     void preparar() {
         faenaRepository = mock(FaenaRepository.class);
         trabajadorRepository = mock(TrabajadorRepository.class);
-        servicio = new AdminFaenasServiceImpl(faenaRepository, trabajadorRepository);
+        auditoria = mock(AuditoriaService.class);
+        servicio = new AdminFaenasServiceImpl(faenaRepository, trabajadorRepository, auditoria);
     }
 
     @Test

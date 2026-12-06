@@ -5,8 +5,11 @@ import cl.smartvolt.smartvolt_api.dto.ResolverIncidenciaRequest;
 import cl.smartvolt.smartvolt_api.model.Incidencia;
 import cl.smartvolt.smartvolt_api.model.Trabajador;
 import cl.smartvolt.smartvolt_api.model.enums.EstadoIncidencia;
+import cl.smartvolt.smartvolt_api.model.enums.ResultadoAuditoria;
+import cl.smartvolt.smartvolt_api.model.enums.TipoEventoAuditoria;
 import cl.smartvolt.smartvolt_api.repository.IncidenciaRepository;
 import cl.smartvolt.smartvolt_api.repository.TrabajadorRepository;
+import cl.smartvolt.smartvolt_api.service.AuditoriaService;
 import cl.smartvolt.smartvolt_api.service.IncidenciaService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,6 +25,7 @@ public class IncidenciaServiceImpl implements IncidenciaService {
 
     private final IncidenciaRepository incidenciaRepository;
     private final TrabajadorRepository trabajadorRepository;
+    private final AuditoriaService auditoria;
 
     @Override
     @Transactional(readOnly = true)
@@ -42,12 +46,19 @@ public class IncidenciaServiceImpl implements IncidenciaService {
         Trabajador resolutor = trabajadorRepository.findById(resolutorId)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado con ID: " + resolutorId));
 
+        EstadoIncidencia estadoAnterior = incidencia.getEstado();
         incidencia.setEstado(request.getNuevoEstado());
         incidencia.setResueltoPor(resolutor.getNombreCompleto());
         incidencia.setObservaciones(request.getObservaciones());
         incidencia.setFechaResolucion(LocalDateTime.now());
 
-        return mapToResponse(incidenciaRepository.save(incidencia));
+        IncidenciaResponse respuesta = mapToResponse(incidenciaRepository.save(incidencia));
+
+        auditoria.registrar(TipoEventoAuditoria.INCIDENCIA_RESUELTA, ResultadoAuditoria.OK,
+                "incidencia:" + incidenciaId,
+                "estado: " + estadoAnterior + " -> " + request.getNuevoEstado()
+                        + " trabajador=" + incidencia.getTrabajador().getId());
+        return respuesta;
     }
 
     private IncidenciaResponse mapToResponse(Incidencia i) {

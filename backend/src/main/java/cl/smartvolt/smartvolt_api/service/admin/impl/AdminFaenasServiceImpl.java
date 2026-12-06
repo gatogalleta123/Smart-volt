@@ -5,8 +5,11 @@ import cl.smartvolt.smartvolt_api.dto.admin.FormularioFaenaDTO;
 import cl.smartvolt.smartvolt_api.exception.FaenaConTrabajadoresException;
 import cl.smartvolt.smartvolt_api.model.Faena;
 import cl.smartvolt.smartvolt_api.model.Trabajador;
+import cl.smartvolt.smartvolt_api.model.enums.ResultadoAuditoria;
+import cl.smartvolt.smartvolt_api.model.enums.TipoEventoAuditoria;
 import cl.smartvolt.smartvolt_api.repository.FaenaRepository;
 import cl.smartvolt.smartvolt_api.repository.TrabajadorRepository;
+import cl.smartvolt.smartvolt_api.service.AuditoriaService;
 import cl.smartvolt.smartvolt_api.service.admin.AdminFaenasService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -24,6 +27,7 @@ public class AdminFaenasServiceImpl implements AdminFaenasService {
 
     private final FaenaRepository faenaRepository;
     private final TrabajadorRepository trabajadorRepository;
+    private final AuditoriaService auditoria;
 
     @Override
     @Transactional(readOnly = true)
@@ -56,6 +60,10 @@ public class AdminFaenasServiceImpl implements AdminFaenasService {
                 .build();
 
         Faena guardada = faenaRepository.save(nueva);
+
+        auditoria.registrar(TipoEventoAuditoria.FAENA_CREADA, ResultadoAuditoria.OK,
+                "faena:" + guardada.getId(),
+                "radio=" + guardada.getRadioMetros() + " activa=" + guardada.getActiva());
         return mapToDTO(guardada);
     }
 
@@ -66,6 +74,9 @@ public class AdminFaenasServiceImpl implements AdminFaenasService {
                 .orElseThrow(() -> new IllegalArgumentException("Faena no encontrada con ID: " + id));
         validarNombreDisponible(id, formulario.getNombre());
 
+        Double radioAnterior = f.getRadioMetros();
+        Boolean activaAnterior = f.getActiva();
+
         f.setNombre(formulario.getNombre());
         f.setDireccion(formulario.getDireccion());
         f.setLatCentro(formulario.getLatCentro());
@@ -74,6 +85,12 @@ public class AdminFaenasServiceImpl implements AdminFaenasService {
         f.setActiva(formulario.getActiva());
 
         Faena actualizada = faenaRepository.save(f);
+
+        // El perímetro define qué marcas se validan: un cambio de radio o de estado debe quedar registrado
+        auditoria.registrar(TipoEventoAuditoria.FAENA_ACTUALIZADA, ResultadoAuditoria.OK,
+                "faena:" + id,
+                "radio: " + radioAnterior + " -> " + actualizada.getRadioMetros()
+                        + " activa: " + activaAnterior + " -> " + actualizada.getActiva());
         return mapToDTO(actualizada);
     }
 
@@ -102,8 +119,12 @@ public class AdminFaenasServiceImpl implements AdminFaenasService {
             }
         }
 
+        Boolean anterior = f.getActiva();
         f.setActiva(activa);
         Faena actualizada = faenaRepository.save(f);
+
+        auditoria.registrar(TipoEventoAuditoria.FAENA_ESTADO, ResultadoAuditoria.OK,
+                "faena:" + id, "activa: " + anterior + " -> " + activa);
         return mapToDTO(actualizada);
     }
 

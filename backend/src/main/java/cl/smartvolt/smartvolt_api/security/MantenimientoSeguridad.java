@@ -1,5 +1,6 @@
 package cl.smartvolt.smartvolt_api.security;
 
+import cl.smartvolt.smartvolt_api.service.AuditoriaService;
 import cl.smartvolt.smartvolt_api.service.RefreshTokenService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,6 +16,7 @@ public class MantenimientoSeguridad {
     private final LimitadorIntentosLogin limitador;
     private final ListaNegraTokens listaNegra;
     private final RefreshTokenService refreshTokenService;
+    private final AuditoriaService auditoriaService;
 
     @Scheduled(fixedDelayString = "PT10M", initialDelayString = "PT10M")
     public void purgarEnMemoria() {
@@ -28,6 +30,14 @@ public class MantenimientoSeguridad {
         int borrados = refreshTokenService.purgarExpirados();
         if (borrados > 0) {
             log.info("Refresh tokens vencidos eliminados: {}", borrados);
+        }
+    }
+
+    @Scheduled(fixedDelayString = "PT12H", initialDelayString = "PT5M")
+    public void purgarAuditoria() {
+        int borrados = auditoriaService.purgarAnteriores();
+        if (borrados > 0) {
+            log.info("Eventos de auditoría antiguos eliminados: {}", borrados);
         }
     }
 }

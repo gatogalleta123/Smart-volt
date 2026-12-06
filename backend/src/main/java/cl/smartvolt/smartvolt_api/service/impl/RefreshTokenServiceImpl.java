@@ -4,7 +4,10 @@ import cl.smartvolt.smartvolt_api.config.SesionProperties;
 import cl.smartvolt.smartvolt_api.exception.TokenInvalidoException;
 import cl.smartvolt.smartvolt_api.model.RefreshToken;
 import cl.smartvolt.smartvolt_api.model.Trabajador;
+import cl.smartvolt.smartvolt_api.model.enums.ResultadoAuditoria;
+import cl.smartvolt.smartvolt_api.model.enums.TipoEventoAuditoria;
 import cl.smartvolt.smartvolt_api.repository.RefreshTokenRepository;
+import cl.smartvolt.smartvolt_api.service.AuditoriaService;
 import cl.smartvolt.smartvolt_api.service.RefreshTokenService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +35,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     private final RefreshTokenRepository repositorio;
     private final SesionProperties propiedades;
     private final Clock reloj;
+    private final AuditoriaService auditoria;
 
     @Override
     @Transactional
@@ -54,6 +58,10 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
             // Un token ya usado o revocado reapareció: posible robo. Se cierra toda la sesión.
             log.warn("Reutilización de refresh token detectada. trabajadorId={} familia={}",
                     actual.getTrabajador().getId(), actual.getFamiliaId());
+            auditoria.registrarComo(TipoEventoAuditoria.REFRESH_REUTILIZADO, ResultadoAuditoria.FALLO,
+                    actual.getTrabajador().getId(), actual.getTrabajador().getRol(),
+                    "familia:" + actual.getFamiliaId(),
+                    "Token ya usado o revocado; se revocó toda la sesión.");
             repositorio.revocarFamilia(actual.getFamiliaId(), ahora);
             throw invalido();
         }

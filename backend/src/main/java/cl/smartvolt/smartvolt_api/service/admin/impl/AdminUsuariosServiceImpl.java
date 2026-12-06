@@ -4,9 +4,12 @@ import cl.smartvolt.smartvolt_api.dto.admin.FormularioUsuarioDTO;
 import cl.smartvolt.smartvolt_api.dto.admin.UsuarioAdminDTO;
 import cl.smartvolt.smartvolt_api.model.Faena;
 import cl.smartvolt.smartvolt_api.model.Trabajador;
+import cl.smartvolt.smartvolt_api.model.enums.ResultadoAuditoria;
 import cl.smartvolt.smartvolt_api.model.enums.RolUsuario;
+import cl.smartvolt.smartvolt_api.model.enums.TipoEventoAuditoria;
 import cl.smartvolt.smartvolt_api.repository.FaenaRepository;
 import cl.smartvolt.smartvolt_api.repository.TrabajadorRepository;
+import cl.smartvolt.smartvolt_api.service.AuditoriaService;
 import cl.smartvolt.smartvolt_api.service.admin.AdminUsuariosService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,6 +25,7 @@ public class AdminUsuariosServiceImpl implements AdminUsuariosService {
 
     private final TrabajadorRepository trabajadorRepository;
     private final FaenaRepository faenaRepository;
+    private final AuditoriaService auditoria;
 
     @Override
     @Transactional(readOnly = true)
@@ -63,6 +67,11 @@ public class AdminUsuariosServiceImpl implements AdminUsuariosService {
                 .build();
 
         Trabajador guardado = trabajadorRepository.save(nuevo);
+
+        auditoria.registrar(TipoEventoAuditoria.USUARIO_CREADO, ResultadoAuditoria.OK,
+                "trabajador:" + guardado.getId(),
+                "rol=" + guardado.getRol()
+                        + " faena=" + (guardado.getFaena() != null ? guardado.getFaena().getId() : "ninguna"));
         return mapToDTO(guardado);
     }
 
@@ -71,6 +80,8 @@ public class AdminUsuariosServiceImpl implements AdminUsuariosService {
     public UsuarioAdminDTO actualizarUsuario(Long id, FormularioUsuarioDTO formulario) {
         Trabajador t = trabajadorRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado con ID: " + id));
+
+        RolUsuario rolAnterior = t.getRol();
 
         t.setNombreCompleto(formulario.getNombre());
         t.setRut(formulario.getRut());
@@ -87,6 +98,12 @@ public class AdminUsuariosServiceImpl implements AdminUsuariosService {
         }
 
         Trabajador actualizado = trabajadorRepository.save(t);
+
+        // Un cambio de rol es el dato más sensible: queda explícito en el detalle
+        auditoria.registrar(TipoEventoAuditoria.USUARIO_ACTUALIZADO, ResultadoAuditoria.OK,
+                "trabajador:" + id,
+                "rol: " + rolAnterior + " -> " + actualizado.getRol()
+                        + " faena=" + (actualizado.getFaena() != null ? actualizado.getFaena().getId() : "ninguna"));
         return mapToDTO(actualizado);
     }
 
@@ -96,8 +113,12 @@ public class AdminUsuariosServiceImpl implements AdminUsuariosService {
         Trabajador t = trabajadorRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado con ID: " + id));
 
+        Boolean anterior = t.getActivo();
         t.setActivo(activo);
         Trabajador actualizado = trabajadorRepository.save(t);
+
+        auditoria.registrar(TipoEventoAuditoria.USUARIO_ESTADO, ResultadoAuditoria.OK,
+                "trabajador:" + id, "activo: " + anterior + " -> " + activo);
         return mapToDTO(actualizado);
     }
 
