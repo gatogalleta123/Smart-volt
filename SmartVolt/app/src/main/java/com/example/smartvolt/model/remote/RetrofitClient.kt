@@ -63,4 +63,5 @@ object RetrofitClient {
     val supervisorApi: SupervisorApiService by lazy { clienteRetrofit.create(SupervisorApiService::class.java) }
     val incidenciaApi: IncidenciaApiService by lazy { clienteRetrofit.create(IncidenciaApiService::class.java) }
     val avisoApi: AvisoApiService by lazy { clienteRetrofit.create(AvisoApiService::class.java) }
+    val healthApi: HealthApi by lazy { clienteRetrofit.create(HealthApi::class.java) }
 }

@@ -19,7 +19,7 @@ import com.example.smartvolt.ui.theme.SmartVoltTheme
 import com.example.smartvolt.ui.view.LoginView
 import com.example.smartvolt.ui.view.admin.MainAdminContainerView
 import com.example.smartvolt.ui.view.MainContainerView
-import com.example.smartvolt.ui.view.SplashScreen
+import com.example.smartvolt.ui.view.PreparacionServidorView
 import com.example.smartvolt.ui.view.SupervisorContainerView
 import kotlinx.coroutines.launch
 
@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
                         startDestination = Destinos.Inicio.ruta
                     ) {
                         composable(route = Destinos.Inicio.ruta) {
-                            SplashScreen(navController = navController)
+                            PreparacionServidorView(navController = navController)
                         }
                         composable(route = Destinos.Login.ruta) {
                             LoginView(navController)
