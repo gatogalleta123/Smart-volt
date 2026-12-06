@@ -37,6 +37,10 @@ public class Faena {
     @Column(name = "radio_metros", nullable = false)
     private Double radioMetros;
 
+    @Column(name = "activa", nullable = false)
+    @Builder.Default
+    private Boolean activa = true;
+
     @OneToMany(mappedBy = "faena", fetch = FetchType.LAZY)
     @Builder.Default
     private List<Trabajador> trabajadores = new ArrayList<>();

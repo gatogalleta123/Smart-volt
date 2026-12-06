@@ -1,7 +1,6 @@
 package cl.smartvolt.smartvolt_api.dto.admin;
 
 import lombok.*;
-import java.util.List;
 
 @Getter
 @Setter
