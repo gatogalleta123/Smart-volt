@@ -46,6 +46,12 @@ public class GlobalExceptionHandler {
         return responder(HttpStatus.FORBIDDEN, MENSAJE_SIN_PERMISO);
     }
 
+    /** Marca rechazada por fecha, secuencia o datos de ubicación inválidos (400, 409 o 422). */
+    @ExceptionHandler(MarcaInvalidaException.class)
+    public ResponseEntity<ErrorResponse> marcaInvalida(MarcaInvalidaException e) {
+        return responder(e.getEstado(), e.getMessage());
+    }
+
     /** Los servicios lanzan IllegalArgumentException cuando un recurso no existe. */
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> noEncontrado(IllegalArgumentException e) {

@@ -27,11 +27,16 @@ public class RegistrarMarcaRequest {
     @NotNull(message = "El tipo de marca es obligatorio")
     private TipoMarca tipo;
 
-    private EstadoMarca estado; // El Paso 6 dejará de aceptarlo del cliente
+    /**
+     * Obsoleto e ignorado: el servidor calcula el estado (geocerca, precisión, ubicación
+     * simulada). Se conserva solo para no romper la app actual.
+     */
+    private EstadoMarca estado;
 
     @NotNull(message = "La fecha y hora son obligatorias")
     private LocalDateTime fechaHora;
 
+    /** Se conserva por compatibilidad: el servidor guarda el nombre real de la faena del trabajador. */
     @NotNull(message = "La ubicación de la faena es obligatoria")
     private String ubicacionFaena;
 

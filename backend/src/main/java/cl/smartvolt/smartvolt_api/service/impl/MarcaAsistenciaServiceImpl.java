@@ -7,15 +7,25 @@ import org.springframework.transaction.annotation.Transactional;
 
 import cl.smartvolt.smartvolt_api.dto.MarcaAsistenciaResponse;
 import cl.smartvolt.smartvolt_api.dto.RegistrarMarcaRequest;
+import cl.smartvolt.smartvolt_api.exception.MarcaInvalidaException;
+import cl.smartvolt.smartvolt_api.model.Faena;
+import cl.smartvolt.smartvolt_api.model.Incidencia;
 import cl.smartvolt.smartvolt_api.model.MarcaAsistencia;
 import cl.smartvolt.smartvolt_api.model.Trabajador;
-import cl.smartvolt.smartvolt_api.model.enums.EstadoMarca;
+import cl.smartvolt.smartvolt_api.model.enums.EstadoIncidencia;
+import cl.smartvolt.smartvolt_api.repository.IncidenciaRepository;
 import cl.smartvolt.smartvolt_api.repository.MarcaAsistenciaRepository;
 import cl.smartvolt.smartvolt_api.repository.TrabajadorRepository;
 import cl.smartvolt.smartvolt_api.service.MarcaAsistenciaService;
+import cl.smartvolt.smartvolt_api.service.validacion.ResultadoUbicacion;
+import cl.smartvolt.smartvolt_api.service.validacion.ValidadorTemporal;
+import cl.smartvolt.smartvolt_api.service.validacion.ValidadorUbicacion;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.YearMonth;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -28,6 +38,9 @@ public class MarcaAsistenciaServiceImpl implements MarcaAsistenciaService {
 
     private final MarcaAsistenciaRepository marcaRepository;
     private final TrabajadorRepository trabajadorRepository;
+    private final IncidenciaRepository incidenciaRepository;
+    private final ValidadorUbicacion validadorUbicacion;
+    private final ValidadorTemporal validadorTemporal;
 
     @Override
     @Transactional
@@ -37,7 +50,7 @@ public class MarcaAsistenciaServiceImpl implements MarcaAsistenciaService {
             throw new AccessDeniedException(MENSAJE_SIN_PERMISO);
         }
 
-        // Idempotencia por UUID, pero solo si la marca existente es del mismo trabajador
+        // Idempotencia por UUID (primero: un reintento no debe fallar por la secuencia)
         Optional<MarcaAsistencia> existente = marcaRepository.findById(request.getId());
         if (existente.isPresent()) {
             if (!existente.get().getTrabajador().getId().equals(trabajadorId)) {
@@ -48,29 +61,69 @@ public class MarcaAsistenciaServiceImpl implements MarcaAsistenciaService {
 
         Trabajador trabajador = trabajadorRepository.findById(trabajadorId)
                 .orElseThrow(() -> new IllegalArgumentException("Trabajador no encontrado con ID: " + trabajadorId));
+        // El JWT sigue vigente hasta 15 min: una cuenta desactivada no debe seguir marcando
+        if (!Boolean.TRUE.equals(trabajador.getActivo())) {
+            throw new AccessDeniedException(MENSAJE_SIN_PERMISO);
+        }
+        Faena faena = trabajador.getFaena();
+        if (faena == null) {
+            throw MarcaInvalidaException.conflicto("El trabajador no tiene una faena asignada.");
+        }
 
-        EstadoMarca estadoFinal = request.getEstado() != null ? request.getEstado() : EstadoMarca.VALIDADA;
+        // 1. Fecha y secuencia lógica dentro de la jornada
+        LocalDateTime fechaHora = request.getFechaHora();
+        validadorTemporal.validarFecha(fechaHora);
+        LocalDate dia = fechaHora.toLocalDate();
+        MarcaAsistencia ultimaDelDia = marcaRepository
+                .findByTrabajadorIdAndFechaHoraBetweenOrderByFechaHoraDesc(
+                        trabajadorId, dia.atStartOfDay(), dia.atTime(LocalTime.MAX))
+                .stream().findFirst().orElse(null);
+        validadorTemporal.validarSecuencia(ultimaDelDia, request.getTipo(), fechaHora);
+
+        // 2. Geocerca, precisión y ubicación simulada: el estado lo decide el servidor
+        ResultadoUbicacion ubicacion = validadorUbicacion.evaluar(
+                request.getLatitud(), request.getLongitud(), request.getPrecisionMetros(),
+                request.getEsSimulada(), faena);
 
         MarcaAsistencia nuevaMarca = MarcaAsistencia.builder()
                 .id(request.getId())
                 .trabajador(trabajador)
                 .tipo(request.getTipo())
-                .estado(estadoFinal)
-                .fechaHora(request.getFechaHora())
-                .ubicacionFaena(request.getUbicacionFaena())
+                .estado(ubicacion.estado())          // el "estado" del cliente se ignora
+                .fechaHora(fechaHora)
+                .ubicacionFaena(faena.getNombre())   // la faena real, no el texto de la app
                 .latitud(request.getLatitud())
                 .longitud(request.getLongitud())
                 .precisionMetros(request.getPrecisionMetros())
-                .esSimulada(request.getEsSimulada() != null ? request.getEsSimulada() : false)
+                .esSimulada(Boolean.TRUE.equals(request.getEsSimulada()))
                 .build();
+        MarcaAsistencia guardada = marcaRepository.save(nuevaMarca);
 
-        return mapToResponse(marcaRepository.save(nuevaMarca));
+        // 3. Si la ubicación es dudosa, se abre la incidencia para el supervisor
+        if (ubicacion.generaIncidencia()) {
+            incidenciaRepository.save(Incidencia.builder()
+                    .trabajador(trabajador)
+                    .marcaAsistencia(guardada)
+                    .tipo(ubicacion.incidencia())
+                    .estado(EstadoIncidencia.PENDIENTE)
+                    .distanciaMetros(ubicacion.distanciaMetros())
+                    .precisionMetros(ubicacion.precisionMetros())
+                    .observaciones(ubicacion.detalle())
+                    .build());
+        }
+
+        return mapToResponse(guardada);
     }
 
+    /**
+     * Procesa el lote en orden cronológico (así la secuencia se valida bien aunque Room
+     * las envíe desordenadas). Es atómico: si una marca es rechazada, no se guarda ninguna.
+     */
     @Override
     @Transactional
     public List<MarcaAsistenciaResponse> sincronizarLote(List<RegistrarMarcaRequest> solicitudes, Long trabajadorId) {
         return solicitudes.stream()
+                .sorted(Comparator.comparing(RegistrarMarcaRequest::getFechaHora))
                 .map(solicitud -> registrarMarca(solicitud, trabajadorId))
                 .collect(Collectors.toList());
     }
