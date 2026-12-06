@@ -22,7 +22,16 @@ class MockAdminRepository(private val latenciaMs: Long = 350L) : AdminRepository
     private val admin = "Admin Ejemplo"
 
     private val faenas = mutableListOf(
-        FaenaAdmin("F-1", "Faena Los Aromos", "Av. Central 1200", 150, "Andrés Morales", 6)
+        FaenaAdmin(
+            id = "F-1",
+            nombre = "Faena Los Aromos",
+            direccion = "Camino Los Aromos 450",
+            radioMetros = 250,
+            supervisor = "Andrés Morales",
+            trabajadoresAsignados = 6,
+            latCentro = -33.2011,
+            lonCentro = -70.6724
+        )
     )
 
     private val usuarios = mutableListOf(
@@ -281,11 +290,13 @@ class MockAdminRepository(private val latenciaMs: Long = 350L) : AdminRepository
         val radio = formulario.radio.trim().toInt()
         if (id == null) {
             faenas.add(FaenaAdmin("F-${System.currentTimeMillis()}", formulario.nombre.trim(),
-                formulario.direccion.trim(), radio, formulario.supervisor))
+                formulario.direccion.trim(), radio, formulario.supervisor,
+                latCentro = formulario.latitud.toDouble(), lonCentro = formulario.longitud.toDouble()))
         } else {
             val i = faenas.indexOfFirst { it.id == id }
             if (i >= 0) faenas[i] = faenas[i].copy(nombre = formulario.nombre.trim(),
-                direccion = formulario.direccion.trim(), radioMetros = radio, supervisor = formulario.supervisor)
+                direccion = formulario.direccion.trim(), radioMetros = radio, supervisor = formulario.supervisor,
+                latCentro = formulario.latitud.toDouble(), lonCentro = formulario.longitud.toDouble())
         }
     }
 
