@@ -1,30 +1,22 @@
 package com.example.smartvolt.model.repository.supervisor
 
-import com.example.smartvolt.model.repository.supervisor.mock.DatosMockSupervisor
-import com.example.smartvolt.model.repository.supervisor.mock.MockAsistenciaSupervisorRepository
-import com.example.smartvolt.model.repository.supervisor.mock.MockIncidenciaRepository
-import com.example.smartvolt.model.repository.supervisor.mock.MockNotificacionRepository
-import com.example.smartvolt.model.repository.supervisor.mock.MockPersonalRepository
-import com.example.smartvolt.model.repository.supervisor.mock.MockSupervisorRepository
 import com.example.smartvolt.model.repository.auth.AuthRepository
 import com.example.smartvolt.model.repository.auth.remote.RemoteAuthRepository
+import com.example.smartvolt.model.repository.supervisor.mock.*
+import com.example.smartvolt.model.repository.supervisor.remote.*
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-/**
- * Punto único de creación de los repositorios del supervisor.
- *
- * La autenticación ya usa Retrofit; los repositorios del supervisor continúan usando mocks.
- */
 object ProveedorRepositorios {
-    val supervisor: SupervisorRepository by lazy { MockSupervisorRepository() }
-    val personal: PersonalRepository by lazy { MockPersonalRepository() }
+    val supervisor: SupervisorRepository by lazy { RemoteSupervisorRepository() }
+    val personal: PersonalRepository by lazy { RemotePersonalRepository() }
     val asistencia: AsistenciaSupervisorRepository by lazy { MockAsistenciaSupervisorRepository() }
     val incidencias: IncidenciaRepository by lazy { MockIncidenciaRepository() }
     val notificaciones: NotificacionRepository by lazy { MockNotificacionRepository() }
     val auth: AuthRepository by lazy { RemoteAuthRepository() }
-    /**
-     * Fecha "de hoy" (yyyy-MM-dd) que usan los ViewModels del supervisor.
-     * Con datos mock se fija en la fecha de los datos sintéticos para que la demo
-     * funcione cualquier día. Con backend real: `val fechaHoyIso: () -> String = ::hoyIso`.
-     */
-    val fechaHoyIso: () -> String = { DatosMockSupervisor.FECHA_HOY }
+
+    val fechaHoyIso: () -> String = {
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+    }
 }
