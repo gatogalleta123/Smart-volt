@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.smartvolt.model.domain.EstadoSolicitud
+import com.example.smartvolt.model.domain.EstadoMarcaAdmin
 import com.example.smartvolt.model.domain.SolicitudCorreccion
 import com.example.smartvolt.ui.theme.Advertencia
 import com.example.smartvolt.ui.theme.AzulCorporativo
@@ -75,10 +76,10 @@ fun SolicitudCardAdmin(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 ItemMarcaAdmin(
-                    titulo = solicitud.marca.titulo,
-                    subtitulo = "${solicitud.marca.fecha} · ${solicitud.marca.faena}",
-                    hora = solicitud.marca.hora,
-                    estado = solicitud.marca.estado
+                    titulo = solicitud.marca?.titulo ?: "Marca no asociada",
+                    subtitulo = solicitud.marca?.let { "${it.fecha} · ${it.faena}" } ?: solicitud.faena,
+                    hora = solicitud.marca?.hora,
+                    estado = solicitud.marca?.estado ?: EstadoMarcaAdmin.SIN_REGISTRAR
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))

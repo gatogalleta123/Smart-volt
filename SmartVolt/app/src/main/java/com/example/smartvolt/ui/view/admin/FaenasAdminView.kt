@@ -142,6 +142,12 @@ fun FaenaFormAdminView(
                 CampoAdmin("Radio del perímetro (m)", form.radio,
                     { viewModel.actualizarFormulario(form.copy(radio = it.filter { c -> c.isDigit() })) },
                     error = errores.radio, teclado = KeyboardType.Number)
+                CampoAdmin("Latitud del centro", form.latitud,
+                    { viewModel.actualizarFormulario(form.copy(latitud = it.filter { c -> c.isDigit() || c == '.' || c == '-' })) },
+                    placeholder = "-33.4489", error = errores.latitud, teclado = KeyboardType.Decimal)
+                CampoAdmin("Longitud del centro", form.longitud,
+                    { viewModel.actualizarFormulario(form.copy(longitud = it.filter { c -> c.isDigit() || c == '.' || c == '-' })) },
+                    placeholder = "-70.6693", error = errores.longitud, teclado = KeyboardType.Decimal)
 
                 Text("Perímetro de referencia", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextoPrincipal)
                 MapaEsquematicoCard(radioMetros = form.radio.toIntOrNull() ?: 150)

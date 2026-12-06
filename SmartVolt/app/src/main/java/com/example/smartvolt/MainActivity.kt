@@ -14,6 +14,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.smartvolt.model.local.preferences.PreferenciasSesion
 import com.example.smartvolt.model.local.temporal.FotoTemporalStorage
 import com.example.smartvolt.model.navigation.Destinos
+import com.example.smartvolt.model.remote.SesionAutenticada
 import com.example.smartvolt.ui.theme.SmartVoltTheme
 import com.example.smartvolt.ui.view.LoginView
 import com.example.smartvolt.ui.view.admin.MainAdminContainerView
@@ -40,6 +41,7 @@ class MainActivity : ComponentActivity() {
                     val cerrarSesion: () -> Unit = {
                         scope.launch {
                             PreferenciasSesion(applicationContext).cerrarSesion()
+                            SesionAutenticada.actual = null
                             navController.navigate(Destinos.Login.ruta) {
                                 popUpTo(navController.graph.id) { inclusive = true }
                             }

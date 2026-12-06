@@ -6,8 +6,7 @@ import com.example.smartvolt.model.domain.*
 class ReglaNegocioException(val titulo: String, mensaje: String) : Exception(mensaje)
 
 /**
- * Contrato del repositorio del Administrador.
- * - Mock hoy (MockAdminRepository), Retrofit + Spring Boot mañana (AdminRepositoryRemote).
+ * Contrato del repositorio del Administrador, implementado por Retrofit y por el mock de pruebas.
  * - Reglas: sin conexión => lanzar java.io.IOException; "no existe/no hay datos" => null o lista vacía.
  */
 interface AdminRepository {

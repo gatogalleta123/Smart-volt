@@ -7,6 +7,7 @@ import com.example.smartvolt.model.navigation.Destinos
 import com.example.smartvolt.model.navigation.destinoInicial
 import com.example.smartvolt.model.repository.auth.AuthRepository
 import com.example.smartvolt.model.repository.auth.CredencialesInvalidasException
+import com.example.smartvolt.model.repository.auth.mock.MockAuthRepository
 import com.example.smartvolt.model.repository.supervisor.ErrorDeDatosException
 import com.example.smartvolt.testutil.MainDispatcherRule
 import io.mockk.coEvery
@@ -101,6 +102,14 @@ class LoginViewModelTest {
         assertEquals(RolUsuario.ADMINISTRADOR, vm.estado.value.rolAutenticado)
         assertEquals(Destinos.HomeAdmin, RolUsuario.ADMINISTRADOR.destinoInicial())
         coVerify { preferencias.guardarSesion(any()) }
+    }
+
+    @Test
+    fun `cuenta mock de administrador autentica con el rol correcto`() = runTest {
+        val sesion = MockAuthRepository().iniciarSesion("admin@smartvolt.cl", "Admin#1234")
+
+        assertEquals(RolUsuario.ADMINISTRADOR, sesion.rol)
+        assertEquals(Destinos.HomeAdmin, sesion.rol.destinoInicial())
     }
 
     @Test

@@ -12,6 +12,9 @@ val localProps = Properties().apply {
     val archivo = rootProject.file("local.properties")
     if (archivo.exists()) archivo.inputStream().use { load(it) }
 }
+val apiBaseUrl = localProps.getProperty("SMARTVOLT_API_BASE_URL", "http://10.0.2.2:8080/")
+    .trim()
+    .let { if (it.endsWith("/")) it else "$it/" }
 
 android {
     namespace = "com.example.smartvolt"
@@ -41,6 +44,11 @@ android {
             "String",
             "MAPBOX_TOKEN",
             "\"${localProps.getProperty("MAPBOX_TOKEN", "")}\""
+        )
+        buildConfigField(
+            "String",
+            "SMARTVOLT_API_BASE_URL",
+            "\"${apiBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\""
         )
     }
 

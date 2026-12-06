@@ -31,6 +31,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalContext
 import com.example.smartvolt.model.local.preferences.PreferenciasSesion
 import com.example.smartvolt.model.navigation.destinoInicial
+import com.example.smartvolt.model.remote.SesionAutenticada
 import kotlinx.coroutines.flow.first
 
 @Composable
@@ -41,6 +42,7 @@ fun SplashScreen(navController: NavController) {
     LaunchedEffect(key1 = true) {
         delay(3000)
         val sesion = PreferenciasSesion(contexto).sesion.first()
+        SesionAutenticada.actual = sesion
         val destino = sesion?.rol?.destinoInicial() ?: Destinos.Login
         navController.navigate(route = destino.ruta) {
             popUpTo(route = Destinos.Inicio.ruta) { inclusive = true }

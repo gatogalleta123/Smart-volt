@@ -6,6 +6,7 @@ import com.example.smartvolt.model.domain.RolUsuario
 import com.example.smartvolt.model.domain.validarFormatoLogin
 import com.example.smartvolt.model.local.preferences.PreferenciasSesion
 import com.example.smartvolt.model.navigation.destinoInicial
+import com.example.smartvolt.model.remote.SesionAutenticada
 import com.example.smartvolt.model.repository.auth.AuthRepository
 import com.example.smartvolt.model.repository.auth.CredencialesInvalidasException
 import com.example.smartvolt.model.repository.supervisor.ErrorDeDatosException
@@ -54,11 +55,8 @@ class LoginViewModel(
         viewModelScope.launch {
             try {
                 val sesion = authRepository.iniciarSesion(correo, password)
-                if (sesion.rol.destinoInicial() == null) {
-                    mostrarError("El rol ${sesion.rol.etiqueta} no tiene acceso a la aplicación móvil.")
-                    return@launch
-                }
                 preferencias.guardarSesion(sesion)
+                SesionAutenticada.actual = sesion
                 _estado.update { it.copy(cargando = false, rolAutenticado = sesion.rol) }
             } catch (e: CredencialesInvalidasException) {
                 mostrarError(e.message ?: "Correo o contraseña incorrectos.", marcarCampos = true)

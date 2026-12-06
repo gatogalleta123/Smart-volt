@@ -220,9 +220,11 @@ class MockAdminRepository(private val latenciaMs: Long = 350L) : AdminRepository
     override suspend fun aprobarSolicitud(idSolicitud: String) {
         red()
         resolver(idSolicitud) { s ->
-            val marca = if (s.tipo == TipoSolicitud.OLVIDO_SALIDA)
-                s.marca.copy(titulo = "Salida de corrección", hora = "17:00", estado = EstadoMarcaAdmin.MANUAL)
-            else s.marca.copy(estado = EstadoMarcaAdmin.ANULADA)
+            val marca = s.marca?.let {
+                if (s.tipo == TipoSolicitud.OLVIDO_SALIDA)
+                    it.copy(titulo = "Salida de corrección", hora = "17:00", estado = EstadoMarcaAdmin.MANUAL)
+                else it.copy(estado = EstadoMarcaAdmin.ANULADA)
+            }
             s.copy(estado = EstadoSolicitud.APROBADA, marca = marca,
                 resolucion = "Aprobado por $admin · $hoy, ${FormatoAdmin.hora()}")
         }

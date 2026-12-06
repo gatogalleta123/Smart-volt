@@ -42,10 +42,15 @@ class ValidacionesAdminTest {
     }
 
     @Test fun radio_de_faena_debe_estar_en_rango() {
-        val base = FormularioFaena("Faena Norte", "Av. Central 1200", "Andrés Morales", "150")
+        val base = FormularioFaena(
+            "Faena Norte", "Av. Central 1200", "Andrés Morales", "150",
+            latitud = "-33.4489", longitud = "-70.6693"
+        )
         assertTrue(ValidacionesAdmin.validarFaena(base).esValido)
         assertNotNull(ValidacionesAdmin.validarFaena(base.copy(radio = "5")).radio)
         assertNotNull(ValidacionesAdmin.validarFaena(base.copy(radio = "abc")).radio)
+        assertNotNull(ValidacionesAdmin.validarFaena(base.copy(latitud = "91")).latitud)
+        assertNotNull(ValidacionesAdmin.validarFaena(base.copy(longitud = "")).longitud)
     }
 
     @Test fun motivo_de_rechazo_exige_minimo_10_caracteres() {

@@ -3,12 +3,14 @@ package cl.smartvolt.smartvolt_api.controller.admin;
 import cl.smartvolt.smartvolt_api.dto.admin.*;
 import cl.smartvolt.smartvolt_api.service.admin.AdminAsistenciaService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('ADMINISTRADOR')")
 public class AdminAsistenciaController {
 
     private final AdminAsistenciaService adminAsistenciaService;

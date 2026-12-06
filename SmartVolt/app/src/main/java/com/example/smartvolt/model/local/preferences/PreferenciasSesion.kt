@@ -23,6 +23,8 @@ class PreferenciasSesion(private val context: Context) {
         val NOMBRE = stringPreferencesKey("nombre")
         val ROL = stringPreferencesKey("rol")
         val TRABAJADOR_ID = longPreferencesKey("trabajador_id")
+        val ACCESS_TOKEN = stringPreferencesKey("access_token")
+        val FAENA_ID = longPreferencesKey("faena_id")
     }
 
     val sesionActiva: Flow<Boolean> = context.dataStore.data
@@ -34,6 +36,7 @@ class PreferenciasSesion(private val context: Context) {
     /** Sesión guardada, o null si no hay sesión o el rol guardado no se reconoce. */
     val sesion: Flow<SesionUsuario?> = context.dataStore.data.map { prefs ->
         if (prefs[SESION_ACTIVA] != true) return@map null
+        val accessToken = prefs[ACCESS_TOKEN] ?: return@map null
         val rol = prefs[ROL]
             ?.let { runCatching { RolUsuario.valueOf(it) }.getOrNull() }
             ?: return@map null
@@ -43,7 +46,9 @@ class PreferenciasSesion(private val context: Context) {
             correo = prefs[CORREO].orEmpty(),
             nombre = prefs[NOMBRE].orEmpty(),
             rol = rol,
-            trabajadorId = trabajadorId
+            trabajadorId = trabajadorId,
+            accessToken = accessToken,
+            faenaId = prefs[FAENA_ID]
         )
     }
 
@@ -54,6 +59,8 @@ class PreferenciasSesion(private val context: Context) {
             prefs[NOMBRE] = sesion.nombre
             prefs[ROL] = sesion.rol.name
             prefs[TRABAJADOR_ID] = sesion.trabajadorId
+            sesion.accessToken?.let { prefs[ACCESS_TOKEN] = it } ?: prefs.remove(ACCESS_TOKEN)
+            sesion.faenaId?.let { prefs[FAENA_ID] = it } ?: prefs.remove(FAENA_ID)
         }
     }
 

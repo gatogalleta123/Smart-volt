@@ -6,5 +6,7 @@ data class SesionUsuario(
     val nombre: String,
     val rol: RolUsuario,
     /** ID del usuario en el backend; se envía en cada marca sincronizada. */
-    val trabajadorId: Long
+    val trabajadorId: Long,
+    val accessToken: String? = null,
+    val faenaId: Long? = null
 )

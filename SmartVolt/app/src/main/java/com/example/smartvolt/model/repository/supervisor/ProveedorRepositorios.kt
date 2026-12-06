@@ -7,13 +7,12 @@ import com.example.smartvolt.model.repository.supervisor.mock.MockNotificacionRe
 import com.example.smartvolt.model.repository.supervisor.mock.MockPersonalRepository
 import com.example.smartvolt.model.repository.supervisor.mock.MockSupervisorRepository
 import com.example.smartvolt.model.repository.auth.AuthRepository
-import com.example.smartvolt.model.repository.auth.mock.MockAuthRepository
+import com.example.smartvolt.model.repository.auth.remote.RemoteAuthRepository
 
 /**
  * Punto único de creación de los repositorios del supervisor.
  *
- * Para pasar a backend real, reemplazar cada `Mock...()` por su implementación Retrofit
- * (p. ej. `RetrofitPersonalRepository(api)`). Las pantallas y ViewModels no cambian.
+ * La autenticación ya usa Retrofit; los repositorios del supervisor continúan usando mocks.
  */
 object ProveedorRepositorios {
     val supervisor: SupervisorRepository by lazy { MockSupervisorRepository() }
@@ -21,7 +20,7 @@ object ProveedorRepositorios {
     val asistencia: AsistenciaSupervisorRepository by lazy { MockAsistenciaSupervisorRepository() }
     val incidencias: IncidenciaRepository by lazy { MockIncidenciaRepository() }
     val notificaciones: NotificacionRepository by lazy { MockNotificacionRepository() }
-    val auth: AuthRepository by lazy { MockAuthRepository() }   // <- nueva
+    val auth: AuthRepository by lazy { RemoteAuthRepository() }
     /**
      * Fecha "de hoy" (yyyy-MM-dd) que usan los ViewModels del supervisor.
      * Con datos mock se fija en la fecha de los datos sintéticos para que la demo

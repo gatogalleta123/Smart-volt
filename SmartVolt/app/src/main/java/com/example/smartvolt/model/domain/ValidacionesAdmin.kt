@@ -16,9 +16,11 @@ data class ErroresFaena(
     val nombre: String? = null,
     val direccion: String? = null,
     val supervisor: String? = null,
-    val radio: String? = null
+    val radio: String? = null,
+    val latitud: String? = null,
+    val longitud: String? = null
 ) {
-    val esValido: Boolean get() = listOf(nombre, direccion, supervisor, radio).all { it == null }
+    val esValido: Boolean get() = listOf(nombre, direccion, supervisor, radio, latitud, longitud).all { it == null }
 }
 
 data class ErroresAviso(
@@ -97,6 +99,8 @@ object ValidacionesAdmin {
 
     fun validarFaena(f: FormularioFaena): ErroresFaena {
         val radio = f.radio.trim().toIntOrNull()
+        val latitud = f.latitud.trim().toDoubleOrNull()
+        val longitud = f.longitud.trim().toDoubleOrNull()
         return ErroresFaena(
             nombre = when {
                 f.nombre.isBlank() -> "El nombre es obligatorio."
@@ -112,6 +116,16 @@ object ValidacionesAdmin {
             radio = when {
                 radio == null -> "Ingresa el radio en metros (solo números)."
                 radio !in RADIO_MIN..RADIO_MAX -> "El radio debe estar entre $RADIO_MIN y $RADIO_MAX m."
+                else -> null
+            },
+            latitud = when {
+                latitud == null -> "Ingresa la latitud del centro."
+                latitud !in -90.0..90.0 -> "La latitud debe estar entre -90 y 90."
+                else -> null
+            },
+            longitud = when {
+                longitud == null -> "Ingresa la longitud del centro."
+                longitud !in -180.0..180.0 -> "La longitud debe estar entre -180 y 180."
                 else -> null
             }
         )

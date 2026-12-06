@@ -58,7 +58,7 @@ Para ser transparentes sobre el alcance de esta versión:
 - Solicitud de permiso de cámara en tiempo de ejecución.
 - Componentes reutilizables: tarjetas de asistencia, calendario, resumen mensual, horas extra, permisos, marcaje.
 - Sistema de Geolocalización de GPs
-- Vistas, navegación y datos mock para el rol administrador.
+- Vistas y navegación para el rol administrador, conectado al backend Spring Boot.
 
 **Simulado / con datos ficticios**
 - Autenticación de trabajador, supervisor y administrador con cuentas ficticias.
@@ -72,7 +72,7 @@ Para ser transparentes sobre el alcance de esta versión:
 - Verificación de ubicación con geofencing sobre perímetros de faena.
 - Detección de Mock Locations / modo desarrollador.
 - Captura real de foto para validación de identidad.
-- Conexión de las pantallas administrativas con el backend (por ahora usan un repositorio mock).
+- Integración Retrofit del administrador: login JWT, perfil, inicio, asistencia, solicitudes, usuarios, faenas, horas extra, remuneraciones y avisos.
 - Vista del supervisor (`InicioSupervisorView`, vacía).
 
 ## Tecnologías
@@ -170,7 +170,8 @@ Para generar el APK de compilación de depuración desde terminal:
 
 ## Datos de prueba
 
-El proyecto utiliza **datos ficticios** en todas sus pantallas. No contiene bases de datos reales ni datos personales de trabajadores. El acceso admin de demostración es `admin@smartvolt.cl` / `Admin#1234`; no usar estas credenciales en producción.
+El proyecto utiliza datos de desarrollo y datos sintéticos. El login remoto requiere una cuenta
+configurada en el backend; no se incluyen credenciales de demostración hardcodeadas en la app.
 
 Los tótems de prueba están definidos en `MarcajeViewModel`:
 
@@ -179,6 +180,16 @@ Los tótems de prueba están definidos en `MarcajeViewModel`:
 | 1 | Totem Obra 2 |
 | 2 | Totem Obra 3 |
 | 3 | Totem Obra 6 |
+
+El login y las pantallas administrativas usan el backend configurado en `SMARTVOLT_API_BASE_URL`
+(por defecto `http://10.0.2.2:8080/`, válido desde un emulador Android). Para usar otro host,
+define `SMARTVOLT_API_BASE_URL` en `SmartVolt/local.properties`. El login requiere una cuenta
+existente en el backend; no se usa un inicio de sesión ficticio como fallback.
+
+La API actual no ofrece una ruta de supervisores; el selector se alimenta filtrando los usuarios
+con rol `SUPERVISOR`. El backend todavía no persiste el supervisor de una faena y asigna ese nombre
+al construir su respuesta. La API tampoco devuelve coordenadas en blanco: el formulario de faena
+solicita latitud y longitud porque el servidor las exige al crear o editar una.
 
 
 ## Protección de datos

@@ -2,8 +2,8 @@ package com.example.smartvolt.model.domain
 
 // =====================================================================
 // Modelos de dominio del administrador.
-// Los nombres de campo coinciden con el JSON que debe devolver Spring Boot,
-// así Retrofit/Gson los puede usar directamente (ver INSTRUCCIONES.md).
+// Los modelos de respuesta reflejan los DTO de Spring Boot; los cuerpos que difieren
+// del modelo de dominio se traducen en model/remote.
 // =====================================================================
 
 // ---------- Marcas / asistencia ----------
@@ -164,7 +164,7 @@ data class SolicitudCorreccion(
     val trabajador: String,
     val cargo: String,
     val faena: String,
-    val marca: MarcaAdmin,
+    val marca: MarcaAdmin?,
     val descripcion: String,
     val solicitadoPor: String,
     val motivoRechazo: String? = null,
@@ -219,17 +219,28 @@ data class FaenaAdmin(
     val radioMetros: Int,
     val supervisor: String,
     val trabajadoresAsignados: Int = 0,
-    val activa: Boolean = true
+    val activa: Boolean = true,
+    val latCentro: Double? = null,
+    val lonCentro: Double? = null
 ) {
     val resumen: String get() = "$direccion · Radio $radioMetros m"
-    fun aFormulario() = FormularioFaena(nombre, direccion, supervisor, radioMetros.toString())
+    fun aFormulario() = FormularioFaena(
+        nombre = nombre,
+        direccion = direccion,
+        supervisor = supervisor,
+        radio = radioMetros.toString(),
+        latitud = latCentro?.toString().orEmpty(),
+        longitud = lonCentro?.toString().orEmpty()
+    )
 }
 
 data class FormularioFaena(
     val nombre: String = "",
     val direccion: String = "",
     val supervisor: String = "",
-    val radio: String = "150"
+    val radio: String = "150",
+    val latitud: String = "",
+    val longitud: String = ""
 )
 
 // ---------- Remuneraciones (solo lectura) ----------
