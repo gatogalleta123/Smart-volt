@@ -13,6 +13,7 @@ import cl.smartvolt.smartvolt_api.model.enums.ResultadoAuditoria;
 import cl.smartvolt.smartvolt_api.model.enums.TipoEventoAuditoria;
 import cl.smartvolt.smartvolt_api.repository.TrabajadorRepository;
 import cl.smartvolt.smartvolt_api.service.AuditoriaService;
+import cl.smartvolt.smartvolt_api.service.RefreshTokenService;
 
 import java.util.Objects;
 
@@ -22,6 +23,7 @@ public class GestionFaenaServiceImpl implements GestionFaenaService {
 
     private final TrabajadorRepository trabajadorRepository;
     private final AuditoriaService auditoria;
+    private final RefreshTokenService refreshTokenService;
 
     @Override
     @Transactional
@@ -37,8 +39,15 @@ public class GestionFaenaServiceImpl implements GestionFaenaService {
         trabajador.setActivo(activo);
         Trabajador actualizado = trabajadorRepository.save(trabajador);
 
+        // Al desactivar, se cierran de inmediato todas sus sesiones (misma transacción)
+        int tokensRevocados = Boolean.FALSE.equals(activo)
+                ? refreshTokenService.revocarTodosDelUsuario(trabajadorId)
+                : 0;
+
         auditoria.registrar(TipoEventoAuditoria.USUARIO_ESTADO, ResultadoAuditoria.OK,
-                "trabajador:" + trabajadorId, "activo: " + anterior + " -> " + activo);
+                "trabajador:" + trabajadorId,
+                "activo: " + anterior + " -> " + activo
+                        + (tokensRevocados > 0 ? " tokensRevocados=" + tokensRevocados : ""));
 
         return TrabajadorFaenaResponse.builder()
                 .id(actualizado.getId())

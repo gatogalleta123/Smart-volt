@@ -19,6 +19,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import cl.smartvolt.smartvolt_api.service.RefreshTokenService;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -34,6 +35,7 @@ public class AdminUsuariosServiceImpl implements AdminUsuariosService {
     private final FaenaRepository faenaRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuditoriaService auditoria;
+    private final RefreshTokenService refreshTokenService;
 
     @Override
     @Transactional(readOnly = true)
@@ -55,7 +57,8 @@ public class AdminUsuariosServiceImpl implements AdminUsuariosService {
         String correo = formulario.getCorreo().trim().toLowerCase(Locale.ROOT);
         String rut = formulario.getRut().trim();
 
-        // Mensajes claros antes de llegar a la restricción UNIQUE (que sigue siendo la defensa final)
+        // Mensajes claros antes de llegar a la restricción UNIQUE (que sigue siendo la
+        // defensa final)
         if (trabajadorRepository.findByCorreo(correo).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un usuario con ese correo.");
         }
@@ -69,7 +72,8 @@ public class AdminUsuariosServiceImpl implements AdminUsuariosService {
                     "No se puede asignar un usuario a una faena inactiva.");
         }
 
-        // Contraseña temporal: en claro solo en esta respuesta; en la base, solo el hash BCrypt
+        // Contraseña temporal: en claro solo en esta respuesta; en la base, solo el
+        // hash BCrypt
         String passwordTemporal = GeneradorPasswordTemporal.generar();
 
         Trabajador nuevo = Trabajador.builder()
@@ -112,7 +116,8 @@ public class AdminUsuariosServiceImpl implements AdminUsuariosService {
     public UsuarioAdminDTO actualizarUsuario(Long id, FormularioUsuarioDTO formulario, Long actorId) {
         Trabajador t = buscar(id);
 
-        // RUT y correo son la identidad de la cuenta: no se editan (la app los muestra bloqueados)
+        // RUT y correo son la identidad de la cuenta: no se editan (la app los muestra
+        // bloqueados)
         if (!normalizarRut(formulario.getRut()).equals(normalizarRut(t.getRut()))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El RUT no se puede modificar.");
         }
@@ -163,8 +168,15 @@ public class AdminUsuariosServiceImpl implements AdminUsuariosService {
         t.setActivo(activo);
         Trabajador actualizado = trabajadorRepository.save(t);
 
+        // Al desactivar, se cierran de inmediato todas sus sesiones (misma transacción)
+        int tokensRevocados = Boolean.FALSE.equals(activo)
+                ? refreshTokenService.revocarTodosDelUsuario(id)
+                : 0;
+
         auditoria.registrar(TipoEventoAuditoria.USUARIO_ESTADO, ResultadoAuditoria.OK,
-                "trabajador:" + id, "activo: " + anterior + " -> " + activo);
+                "trabajador:" + id,
+                "activo: " + anterior + " -> " + activo
+                        + (tokensRevocados > 0 ? " tokensRevocados=" + tokensRevocados : ""));
         return mapToDTO(actualizado);
     }
 
@@ -175,7 +187,9 @@ public class AdminUsuariosServiceImpl implements AdminUsuariosService {
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado con ID: " + id));
     }
 
-    /** La faena es obligatoria y debe existir: nunca se asigna otra "por defecto". */
+    /**
+     * La faena es obligatoria y debe existir: nunca se asigna otra "por defecto".
+     */
     private Faena resolverFaena(String nombre) {
         if (nombre == null || nombre.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selecciona una faena.");

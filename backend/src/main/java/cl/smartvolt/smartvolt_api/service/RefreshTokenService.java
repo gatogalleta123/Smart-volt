@@ -21,6 +21,12 @@ public interface RefreshTokenService {
     /** Revoca la sesión (toda la familia) a la que pertenece el token. No falla si el token no existe. */
     void revocar(String refreshToken);
 
+    /**
+     * Revoca todas las sesiones vigentes de un usuario (por ejemplo, al desactivar su cuenta).
+     * Devuelve cuántos refresh tokens se revocaron.
+     */
+    int revocarTodosDelUsuario(Long trabajadorId);
+
     /** Elimina los tokens vencidos. Devuelve cuántos borró. */
     int purgarExpirados();
 }

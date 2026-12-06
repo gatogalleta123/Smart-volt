@@ -44,7 +44,8 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     }
 
     /**
-     * noRollbackFor: cuando se detecta reutilización se revoca la familia y luego se lanza la excepción;
+     * noRollbackFor: cuando se detecta reutilización se revoca la familia y luego
+     * se lanza la excepción;
      * sin esto el rollback desharía la revocación.
      */
     @Override
@@ -55,7 +56,8 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
                 .orElseThrow(RefreshTokenServiceImpl::invalido);
 
         if (actual.getRevocadoEn() != null) {
-            // Un token ya usado o revocado reapareció: posible robo. Se cierra toda la sesión.
+            // Un token ya usado o revocado reapareció: posible robo. Se cierra toda la
+            // sesión.
             log.warn("Reutilización de refresh token detectada. trabajadorId={} familia={}",
                     actual.getTrabajador().getId(), actual.getFamiliaId());
             auditoria.registrarComo(TipoEventoAuditoria.REFRESH_REUTILIZADO, ResultadoAuditoria.FALLO,
@@ -89,6 +91,12 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
 
     @Override
     @Transactional
+    public int revocarTodosDelUsuario(Long trabajadorId) {
+        return repositorio.revocarTodosDelUsuario(trabajadorId, LocalDateTime.now(reloj));
+    }
+
+    @Override
+    @Transactional
     public int purgarExpirados() {
         // Se conserva un día extra de margen tras expirar
         return repositorio.eliminarExpirados(LocalDateTime.now(reloj).minusDays(1));
@@ -112,7 +120,10 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         return token;
     }
 
-    /** SHA-256 es suficiente: el token ya tiene 256 bits de entropía (no es una contraseña). */
+    /**
+     * SHA-256 es suficiente: el token ya tiene 256 bits de entropía (no es una
+     * contraseña).
+     */
     static String hash(String token) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");

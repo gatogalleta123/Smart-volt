@@ -27,6 +27,18 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
             + "where r.familiaId = :familia and r.revocadoEn is null")
     int revocarFamilia(@Param("familia") String familiaId, @Param("ahora") LocalDateTime ahora);
 
+    /**
+     * Revoca todos los tokens vigentes de un usuario (todas sus sesiones y dispositivos).
+     * Sin clearAutomatically a propósito: se llama dentro de la transacción que desactiva al
+     * usuario, y limpiar el contexto dejaría sus entidades (Trabajador y su Faena LAZY)
+     * desconectadas justo antes de mapearlas a DTO.
+     */
+    @Modifying
+    @Query("update RefreshToken r set r.revocadoEn = :ahora "
+            + "where r.trabajador.id = :trabajadorId and r.revocadoEn is null")
+    int revocarTodosDelUsuario(@Param("trabajadorId") Long trabajadorId,
+                               @Param("ahora") LocalDateTime ahora);
+
     @Modifying
     @Query("delete from RefreshToken r where r.expiraEn < :limite")
     int eliminarExpirados(@Param("limite") LocalDateTime limite);
