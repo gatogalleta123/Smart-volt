@@ -12,8 +12,8 @@ object ProveedorRepositorios {
     val supervisor: SupervisorRepository by lazy { RemoteSupervisorRepository() }
     val personal: PersonalRepository by lazy { RemotePersonalRepository() }
     val asistencia: AsistenciaSupervisorRepository by lazy { MockAsistenciaSupervisorRepository() }
-    val incidencias: IncidenciaRepository by lazy { MockIncidenciaRepository() }
-    val notificaciones: NotificacionRepository by lazy { MockNotificacionRepository() }
+    val incidencias: IncidenciaRepository by lazy { RemoteIncidenciaRepository() }
+    val notificaciones: NotificacionRepository by lazy { RemoteNotificacionRepository() }
     val auth: AuthRepository by lazy { RemoteAuthRepository() }
 
     val fechaHoyIso: () -> String = {

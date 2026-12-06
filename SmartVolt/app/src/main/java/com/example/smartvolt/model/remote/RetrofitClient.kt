@@ -2,6 +2,8 @@ package com.example.smartvolt.model.remote
 
 import com.example.smartvolt.BuildConfig
 import com.example.smartvolt.model.remote.api.AsistenciaApiService
+import com.example.smartvolt.model.remote.api.AvisoApiService
+import com.example.smartvolt.model.remote.api.IncidenciaApiService
 import com.example.smartvolt.model.remote.api.SupervisorApiService
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -59,4 +61,6 @@ object RetrofitClient {
     val asistenciaApi: AsistenciaApiService by lazy { clienteRetrofit.create(AsistenciaApiService::class.java) }
     val adminApi: AdminApi by lazy { clienteRetrofit.create(AdminApi::class.java) }
     val supervisorApi: SupervisorApiService by lazy { clienteRetrofit.create(SupervisorApiService::class.java) }
+    val incidenciaApi: IncidenciaApiService by lazy { clienteRetrofit.create(IncidenciaApiService::class.java) }
+    val avisoApi: AvisoApiService by lazy { clienteRetrofit.create(AvisoApiService::class.java) }
 }
