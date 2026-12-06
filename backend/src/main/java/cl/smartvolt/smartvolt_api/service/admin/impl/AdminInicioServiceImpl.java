@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -28,6 +29,7 @@ public class AdminInicioServiceImpl implements AdminInicioService {
     private final MarcaAsistenciaRepository marcaRepository;
     private final SolicitudCorreccionRepository solicitudRepository;
     private final AvisoFaenaRepository avisoRepository;
+    private final Clock reloj; // hora de Chile
 
     @Override
     @Transactional(readOnly = true)
@@ -57,8 +59,9 @@ public class AdminInicioServiceImpl implements AdminInicioService {
         List<Trabajador> equipo = trabajadorRepository.findByFaenaIdAndActivoTrue(faenaId);
         int totalEquipo = equipo.size();
 
-        LocalDateTime inicioDia = LocalDate.now().atStartOfDay();
-        LocalDateTime finDia = LocalDate.now().atTime(LocalTime.MAX);
+        LocalDate hoy = LocalDate.now(reloj);
+        LocalDateTime inicioDia = hoy.atStartOfDay();
+        LocalDateTime finDia = hoy.atTime(LocalTime.MAX);
 
         int presentes = 0;
         for (Trabajador t : equipo) {

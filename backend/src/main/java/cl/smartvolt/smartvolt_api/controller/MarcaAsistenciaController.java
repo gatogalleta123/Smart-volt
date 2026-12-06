@@ -19,6 +19,7 @@ import cl.smartvolt.smartvolt_api.dto.RegistrarMarcaRequest;
 import cl.smartvolt.smartvolt_api.security.TokenClaims;
 import cl.smartvolt.smartvolt_api.service.MarcaAsistenciaService;
 
+import java.time.Clock;
 import java.time.YearMonth;
 import java.util.List;
 
@@ -28,6 +29,7 @@ import java.util.List;
 public class MarcaAsistenciaController {
 
     private final MarcaAsistenciaService asistenciaService;
+    private final Clock reloj; // hora de Chile (bean de AsistenciaConfig)
 
     // 1. Registrar una marca: la identidad sale del JWT
     @PostMapping("/marcas")
@@ -59,7 +61,7 @@ public class MarcaAsistenciaController {
         return ResponseEntity.ok(asistenciaService.obtenerMarcasPorTrabajador(claims.trabajadorId()));
     }
 
-    // 4. Mis marcas de un mes (si no se indica, el mes actual)
+    // 4. Mis marcas de un mes (si no se indica, el mes actual en hora de Chile)
     @GetMapping("/marcas/mias/mes")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<MarcaAsistenciaResponse>> obtenerMisMarcasDelMes(
@@ -70,7 +72,7 @@ public class MarcaAsistenciaController {
             @Min(value = 1, message = "El mes debe estar entre 1 y 12.")
             @Max(value = 12, message = "El mes debe estar entre 1 y 12.") Integer mes,
             @AuthenticationPrincipal TokenClaims claims) {
-        YearMonth actual = YearMonth.now();
+        YearMonth actual = YearMonth.now(reloj);
         return ResponseEntity.ok(asistenciaService.obtenerMarcasDelMes(
                 claims.trabajadorId(),
                 anio != null ? anio : actual.getYear(),

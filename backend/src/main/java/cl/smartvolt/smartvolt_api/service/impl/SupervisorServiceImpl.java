@@ -18,6 +18,7 @@ import cl.smartvolt.smartvolt_api.repository.MarcaAsistenciaRepository;
 import cl.smartvolt.smartvolt_api.repository.TrabajadorRepository;
 import cl.smartvolt.smartvolt_api.service.SupervisorService;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -33,6 +34,7 @@ public class SupervisorServiceImpl implements SupervisorService {
     private final TrabajadorRepository trabajadorRepository;
     private final MarcaAsistenciaRepository marcaRepository;
     private final IncidenciaRepository incidenciaRepository;
+    private final Clock reloj; // hora de Chile
 
     @Override
     @Transactional(readOnly = true)
@@ -43,8 +45,9 @@ public class SupervisorServiceImpl implements SupervisorService {
         List<Trabajador> equipo = trabajadorRepository.findByFaenaIdAndActivoTrue(faenaId);
         int totalAsignados = equipo.size();
 
-        LocalDateTime inicioDia = LocalDate.now().atStartOfDay();
-        LocalDateTime finDia = LocalDate.now().atTime(LocalTime.MAX);
+        LocalDate hoy = LocalDate.now(reloj);
+        LocalDateTime inicioDia = hoy.atStartOfDay();
+        LocalDateTime finDia = hoy.atTime(LocalTime.MAX);
 
         int presentes = 0;
         for (Trabajador t : equipo) {
@@ -76,8 +79,9 @@ public class SupervisorServiceImpl implements SupervisorService {
     public List<TrabajadorFaenaResponse> obtenerPersonalFaena(Long faenaId) {
         List<Trabajador> equipo = trabajadorRepository.findByFaenaIdAndActivoTrue(faenaId);
 
-        LocalDateTime inicioDia = LocalDate.now().atStartOfDay();
-        LocalDateTime finDia = LocalDate.now().atTime(LocalTime.MAX);
+        LocalDate hoy = LocalDate.now(reloj);
+        LocalDateTime inicioDia = hoy.atStartOfDay();
+        LocalDateTime finDia = hoy.atTime(LocalTime.MAX);
 
         return equipo.stream().map(t -> {
             List<MarcaAsistencia> marcasHoy = marcaRepository

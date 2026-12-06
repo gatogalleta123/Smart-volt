@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -26,6 +27,7 @@ public class IncidenciaServiceImpl implements IncidenciaService {
     private final IncidenciaRepository incidenciaRepository;
     private final TrabajadorRepository trabajadorRepository;
     private final AuditoriaService auditoria;
+    private final Clock reloj; // hora de Chile
 
     @Override
     @Transactional(readOnly = true)
@@ -50,7 +52,7 @@ public class IncidenciaServiceImpl implements IncidenciaService {
         incidencia.setEstado(request.getNuevoEstado());
         incidencia.setResueltoPor(resolutor.getNombreCompleto());
         incidencia.setObservaciones(request.getObservaciones());
-        incidencia.setFechaResolucion(LocalDateTime.now());
+        incidencia.setFechaResolucion(LocalDateTime.now(reloj));
 
         IncidenciaResponse respuesta = mapToResponse(incidenciaRepository.save(incidencia));
 

@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -35,6 +36,7 @@ public class AdminSolicitudesServiceImpl implements AdminSolicitudesService {
     private final MarcaAsistenciaRepository marcaRepository;
     private final TrabajadorRepository trabajadorRepository;
     private final AuditoriaService auditoria;
+    private final Clock reloj; // hora de Chile
 
     @Override
     @Transactional(readOnly = true)
@@ -49,9 +51,10 @@ public class AdminSolicitudesServiceImpl implements AdminSolicitudesService {
     public SolicitudCorreccionDTO aprobarSolicitud(Long id, Long resolutorId) {
         SolicitudCorreccion s = obtenerPendiente(id);
         String resolutor = nombreDe(resolutorId);
+        LocalDateTime ahora = LocalDateTime.now(reloj);
 
         s.setEstado(EstadoSolicitud.APROBADA);
-        s.setResolucion("Aprobado por " + resolutor + " · " + LocalDateTime.now().toLocalDate());
+        s.setResolucion("Aprobado por " + resolutor + " · " + ahora.toLocalDate());
 
         // Si fue un olvido de salida, registramos la marca de salida automática
         if (s.getTipo().name().equals("OLVIDO_SALIDA")) {
@@ -61,7 +64,7 @@ public class AdminSolicitudesServiceImpl implements AdminSolicitudesService {
                     .trabajador(t)
                     .tipo(TipoMarca.SALIDA)
                     .estado(EstadoMarca.VALIDADA)
-                    .fechaHora(LocalDateTime.now())
+                    .fechaHora(ahora)
                     .ubicacionFaena(t.getFaena() != null ? t.getFaena().getNombre() : "Faena Principal")
                     .esSimulada(false)
                     .build();
@@ -85,7 +88,7 @@ public class AdminSolicitudesServiceImpl implements AdminSolicitudesService {
 
         s.setEstado(EstadoSolicitud.RECHAZADA);
         s.setMotivoRechazo(motivo != null ? motivo : "No cumple con los antecedentes requeridos");
-        s.setResolucion("Rechazado por " + resolutor + " · " + LocalDateTime.now().toLocalDate());
+        s.setResolucion("Rechazado por " + resolutor + " · " + LocalDateTime.now(reloj).toLocalDate());
 
         SolicitudCorreccion guardada = solicitudRepository.save(s);
 
