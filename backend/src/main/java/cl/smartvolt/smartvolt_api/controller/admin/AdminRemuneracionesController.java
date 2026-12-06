@@ -2,6 +2,8 @@ package cl.smartvolt.smartvolt_api.controller.admin;
 
 import cl.smartvolt.smartvolt_api.dto.admin.ResumenRemuneracionesDTO;
 import cl.smartvolt.smartvolt_api.service.admin.AdminRemuneracionesService;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.ResponseEntity;
@@ -17,8 +19,11 @@ public class AdminRemuneracionesController {
 
     @GetMapping
     public ResponseEntity<ResumenRemuneracionesDTO> obtenerRemuneraciones(
-            @RequestParam(defaultValue = "1") Long faenaId,
-            @RequestParam(required = false) String periodo) {
+            @RequestParam(defaultValue = "1")
+            @Positive(message = "El ID de la faena debe ser un número positivo.") Long faenaId,
+            @RequestParam(required = false)
+            @Pattern(regexp = "^\\d{4}-(0[1-9]|1[0-2])$", message = "El periodo debe tener el formato AAAA-MM.")
+            String periodo) {
         return ResponseEntity.ok(remuneracionesService.obtenerRemuneraciones(faenaId, periodo));
     }
 }

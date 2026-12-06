@@ -1,6 +1,12 @@
 package cl.smartvolt.smartvolt_api.controller;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -37,7 +43,10 @@ public class MarcaAsistenciaController {
     @PostMapping("/marcas/sincronizar-lote")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<MarcaAsistenciaResponse>> sincronizarLote(
-            @Valid @RequestBody List<@Valid RegistrarMarcaRequest> solicitudes,
+            @RequestBody
+            @NotEmpty(message = "El lote de marcas no puede estar vacío.")
+            @Size(max = 200, message = "El lote no puede superar las 200 marcas.")
+            List<@Valid RegistrarMarcaRequest> solicitudes,
             @AuthenticationPrincipal TokenClaims claims) {
         return ResponseEntity.ok(asistenciaService.sincronizarLote(solicitudes, claims.trabajadorId()));
     }
@@ -54,8 +63,12 @@ public class MarcaAsistenciaController {
     @GetMapping("/marcas/mias/mes")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<MarcaAsistenciaResponse>> obtenerMisMarcasDelMes(
-            @RequestParam(required = false) Integer anio,
-            @RequestParam(required = false) Integer mes,
+            @RequestParam(required = false)
+            @Min(value = 2000, message = "El año debe estar entre 2000 y 2100.")
+            @Max(value = 2100, message = "El año debe estar entre 2000 y 2100.") Integer anio,
+            @RequestParam(required = false)
+            @Min(value = 1, message = "El mes debe estar entre 1 y 12.")
+            @Max(value = 12, message = "El mes debe estar entre 1 y 12.") Integer mes,
             @AuthenticationPrincipal TokenClaims claims) {
         YearMonth actual = YearMonth.now();
         return ResponseEntity.ok(asistenciaService.obtenerMarcasDelMes(
@@ -68,7 +81,8 @@ public class MarcaAsistenciaController {
     @GetMapping("/marcas/trabajador/{trabajadorId}")
     @PreAuthorize("@autorizacion.puedeVerTrabajador(authentication, #trabajadorId)")
     public ResponseEntity<List<MarcaAsistenciaResponse>> obtenerMarcasPorTrabajador(
-            @PathVariable Long trabajadorId) {
+            @PathVariable
+            @Positive(message = "El ID del trabajador debe ser un número positivo.") Long trabajadorId) {
         return ResponseEntity.ok(asistenciaService.obtenerMarcasPorTrabajador(trabajadorId));
     }
 
@@ -76,16 +90,24 @@ public class MarcaAsistenciaController {
     @GetMapping("/marcas/trabajador/{trabajadorId}/mes")
     @PreAuthorize("@autorizacion.puedeVerTrabajador(authentication, #trabajadorId)")
     public ResponseEntity<List<MarcaAsistenciaResponse>> obtenerMarcasDelMes(
-            @PathVariable Long trabajadorId,
-            @RequestParam(defaultValue = "2026") int anio,
-            @RequestParam(defaultValue = "10") int mes) {
+            @PathVariable
+            @Positive(message = "El ID del trabajador debe ser un número positivo.") Long trabajadorId,
+            @RequestParam(defaultValue = "2026")
+            @Min(value = 2000, message = "El año debe estar entre 2000 y 2100.")
+            @Max(value = 2100, message = "El año debe estar entre 2000 y 2100.") int anio,
+            @RequestParam(defaultValue = "10")
+            @Min(value = 1, message = "El mes debe estar entre 1 y 12.")
+            @Max(value = 12, message = "El mes debe estar entre 1 y 12.") int mes) {
         return ResponseEntity.ok(asistenciaService.obtenerMarcasDelMes(trabajadorId, anio, mes));
     }
 
     // 7. Consultar una marca por UUID: su dueño, el supervisor de su faena o un administrador
     @GetMapping("/marcas/{id}")
     @PreAuthorize("@autorizacion.puedeVerMarca(authentication, #id)")
-    public ResponseEntity<MarcaAsistenciaResponse> obtenerPorId(@PathVariable String id) {
+    public ResponseEntity<MarcaAsistenciaResponse> obtenerPorId(
+            @PathVariable
+            @Pattern(regexp = RegistrarMarcaRequest.UUID_REGEX, message = "El ID de la marca debe ser un UUID válido.")
+            String id) {
         return ResponseEntity.ok(asistenciaService.obtenerPorId(id));
     }
 }
