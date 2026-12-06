@@ -11,7 +11,7 @@ import java.util.Locale
 object ProveedorRepositorios {
     val supervisor: SupervisorRepository by lazy { RemoteSupervisorRepository() }
     val personal: PersonalRepository by lazy { RemotePersonalRepository() }
-    val asistencia: AsistenciaSupervisorRepository by lazy { MockAsistenciaSupervisorRepository() }
+    val asistencia: AsistenciaSupervisorRepository by lazy { RemoteAsistenciaSupervisorRepository() }
     val incidencias: IncidenciaRepository by lazy { RemoteIncidenciaRepository() }
     val notificaciones: NotificacionRepository by lazy { RemoteNotificacionRepository() }
     val auth: AuthRepository by lazy { RemoteAuthRepository() }
