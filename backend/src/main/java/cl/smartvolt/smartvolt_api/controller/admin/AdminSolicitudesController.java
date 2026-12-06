@@ -1,12 +1,15 @@
 package cl.smartvolt.smartvolt_api.controller.admin;
 
 import cl.smartvolt.smartvolt_api.dto.admin.SolicitudCorreccionDTO;
+import cl.smartvolt.smartvolt_api.security.TokenClaims;
 import cl.smartvolt.smartvolt_api.service.admin.AdminSolicitudesService;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,7 +21,6 @@ import java.util.List;
 public class AdminSolicitudesController {
 
     private static final String MSG_ID = "El ID debe ser un número positivo.";
-    private static final String MSG_RESUELTO_POR = "El nombre de quien resuelve debe tener entre 1 y 100 caracteres.";
 
     private final AdminSolicitudesService solicitudesService;
 
@@ -27,12 +29,13 @@ public class AdminSolicitudesController {
         return ResponseEntity.ok(solicitudesService.obtenerSolicitudes());
     }
 
+    /** Quien resuelve es el administrador del JWT. "resueltoPor" se ignora (compatibilidad). */
     @PostMapping("/{id}/aprobar")
     public ResponseEntity<SolicitudCorreccionDTO> aprobarSolicitud(
             @PathVariable @Positive(message = MSG_ID) Long id,
-            @RequestParam(defaultValue = "Carlos Mendoza")
-            @Size(min = 1, max = 100, message = MSG_RESUELTO_POR) String resueltoPor) {
-        return ResponseEntity.ok(solicitudesService.aprobarSolicitud(id, resueltoPor));
+            @Parameter(hidden = true) @RequestParam(required = false) String resueltoPor,
+            @AuthenticationPrincipal TokenClaims claims) {
+        return ResponseEntity.ok(solicitudesService.aprobarSolicitud(id, claims.trabajadorId()));
     }
 
     @PostMapping("/{id}/rechazar")
@@ -41,8 +44,8 @@ public class AdminSolicitudesController {
             @RequestParam(required = false)
             @Size(min = 10, max = 500, message = "El motivo del rechazo debe tener entre 10 y 500 caracteres.")
             String motivo,
-            @RequestParam(defaultValue = "Carlos Mendoza")
-            @Size(min = 1, max = 100, message = MSG_RESUELTO_POR) String resueltoPor) {
-        return ResponseEntity.ok(solicitudesService.rechazarSolicitud(id, motivo, resueltoPor));
+            @Parameter(hidden = true) @RequestParam(required = false) String resueltoPor,
+            @AuthenticationPrincipal TokenClaims claims) {
+        return ResponseEntity.ok(solicitudesService.rechazarSolicitud(id, motivo, claims.trabajadorId()));
     }
 }

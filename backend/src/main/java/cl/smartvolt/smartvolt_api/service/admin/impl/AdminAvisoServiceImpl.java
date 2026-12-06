@@ -4,9 +4,11 @@ import cl.smartvolt.smartvolt_api.dto.admin.AvisoAdminDTO;
 import cl.smartvolt.smartvolt_api.dto.admin.FormularioAvisoDTO;
 import cl.smartvolt.smartvolt_api.model.AvisoFaena;
 import cl.smartvolt.smartvolt_api.model.Faena;
+import cl.smartvolt.smartvolt_api.model.Trabajador;
 import cl.smartvolt.smartvolt_api.model.enums.CategoriaAviso;
 import cl.smartvolt.smartvolt_api.repository.AvisoFaenaRepository;
 import cl.smartvolt.smartvolt_api.repository.FaenaRepository;
+import cl.smartvolt.smartvolt_api.repository.TrabajadorRepository;
 import cl.smartvolt.smartvolt_api.service.admin.AdminAvisoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,6 +23,7 @@ public class AdminAvisoServiceImpl implements AdminAvisoService {
 
     private final AvisoFaenaRepository avisoRepository;
     private final FaenaRepository faenaRepository;
+    private final TrabajadorRepository trabajadorRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -38,7 +41,10 @@ public class AdminAvisoServiceImpl implements AdminAvisoService {
 
     @Override
     @Transactional
-    public AvisoAdminDTO enviarAviso(FormularioAvisoDTO formulario, String autorNombre) {
+    public AvisoAdminDTO enviarAviso(FormularioAvisoDTO formulario, Long autorId) {
+        Trabajador autor = trabajadorRepository.findById(autorId)
+                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado con ID: " + autorId));
+
         Faena faena = faenaRepository.findByNombre(formulario.getDestinatario())
                 .orElseGet(() -> faenaRepository.findAll().stream().findFirst().orElseThrow());
 
@@ -47,7 +53,7 @@ public class AdminAvisoServiceImpl implements AdminAvisoService {
                 .titulo(formulario.getTitulo())
                 .mensaje(formulario.getMensaje())
                 .categoria(CategoriaAviso.GENERAL)
-                .autorNombre(autorNombre)
+                .autorNombre(autor.getNombreCompleto())   // identidad real, no la enviada por el cliente
                 .leido(false)
                 .build();
 

@@ -11,10 +11,13 @@ import cl.smartvolt.smartvolt_api.model.enums.EstadoSolicitud;
 import cl.smartvolt.smartvolt_api.model.enums.TipoMarca;
 import cl.smartvolt.smartvolt_api.repository.MarcaAsistenciaRepository;
 import cl.smartvolt.smartvolt_api.repository.SolicitudCorreccionRepository;
+import cl.smartvolt.smartvolt_api.repository.TrabajadorRepository;
 import cl.smartvolt.smartvolt_api.service.admin.AdminSolicitudesService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -27,6 +30,7 @@ public class AdminSolicitudesServiceImpl implements AdminSolicitudesService {
 
     private final SolicitudCorreccionRepository solicitudRepository;
     private final MarcaAsistenciaRepository marcaRepository;
+    private final TrabajadorRepository trabajadorRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -38,12 +42,12 @@ public class AdminSolicitudesServiceImpl implements AdminSolicitudesService {
 
     @Override
     @Transactional
-    public SolicitudCorreccionDTO aprobarSolicitud(Long id, String resueltoPor) {
-        SolicitudCorreccion s = solicitudRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Solicitud no encontrada con ID: " + id));
+    public SolicitudCorreccionDTO aprobarSolicitud(Long id, Long resolutorId) {
+        SolicitudCorreccion s = obtenerPendiente(id);
+        String resolutor = nombreDe(resolutorId);
 
         s.setEstado(EstadoSolicitud.APROBADA);
-        s.setResolucion("Aprobado por " + resueltoPor + " · " + LocalDateTime.now().toLocalDate());
+        s.setResolucion("Aprobado por " + resolutor + " · " + LocalDateTime.now().toLocalDate());
 
         // Si fue un olvido de salida, registramos la marca de salida automática
         if (s.getTipo().name().equals("OLVIDO_SALIDA")) {
@@ -67,16 +71,32 @@ public class AdminSolicitudesServiceImpl implements AdminSolicitudesService {
 
     @Override
     @Transactional
-    public SolicitudCorreccionDTO rechazarSolicitud(Long id, String motivo, String resueltoPor) {
-        SolicitudCorreccion s = solicitudRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Solicitud no encontrada con ID: " + id));
+    public SolicitudCorreccionDTO rechazarSolicitud(Long id, String motivo, Long resolutorId) {
+        SolicitudCorreccion s = obtenerPendiente(id);
+        String resolutor = nombreDe(resolutorId);
 
         s.setEstado(EstadoSolicitud.RECHAZADA);
         s.setMotivoRechazo(motivo != null ? motivo : "No cumple con los antecedentes requeridos");
-        s.setResolucion("Rechazado por " + resueltoPor + " · " + LocalDateTime.now().toLocalDate());
+        s.setResolucion("Rechazado por " + resolutor + " · " + LocalDateTime.now().toLocalDate());
 
         SolicitudCorreccion guardada = solicitudRepository.save(s);
         return mapToDTO(guardada);
+    }
+
+    /** Una solicitud ya resuelta no se puede volver a resolver (evita reescribir el veredicto y su autor). */
+    private SolicitudCorreccion obtenerPendiente(Long id) {
+        SolicitudCorreccion s = solicitudRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Solicitud no encontrada con ID: " + id));
+        if (s.getEstado() != EstadoSolicitud.PENDIENTE) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Esta solicitud ya fue resuelta.");
+        }
+        return s;
+    }
+
+    private String nombreDe(Long trabajadorId) {
+        return trabajadorRepository.findById(trabajadorId)
+                .map(Trabajador::getNombreCompleto)
+                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado con ID: " + trabajadorId));
     }
 
     private SolicitudCorreccionDTO mapToDTO(SolicitudCorreccion s) {

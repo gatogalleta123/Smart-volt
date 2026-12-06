@@ -1,10 +1,13 @@
 package cl.smartvolt.smartvolt_api.controller.admin;
 
 import cl.smartvolt.smartvolt_api.dto.admin.*;
+import cl.smartvolt.smartvolt_api.security.TokenClaims;
 import cl.smartvolt.smartvolt_api.service.admin.AdminAsistenciaService;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -16,8 +19,11 @@ public class AdminAsistenciaController {
     private final AdminAsistenciaService adminAsistenciaService;
 
     @GetMapping("/asistencia/hoy")
-    public ResponseEntity<AsistenciaDiaDTO> obtenerAsistenciaHoy(@RequestParam(defaultValue = "1") Long faenaId) {
-        return ResponseEntity.ok(adminAsistenciaService.obtenerAsistenciaHoy(faenaId));
+    public ResponseEntity<AsistenciaDiaDTO> obtenerAsistenciaHoy(
+            @RequestParam(required = false)
+            @Positive(message = "El ID de la faena debe ser un número positivo.") Long faenaId,
+            @AuthenticationPrincipal TokenClaims claims) {
+        return ResponseEntity.ok(adminAsistenciaService.obtenerAsistenciaHoy(claims.faenaOPropia(faenaId)));
     }
 
     @GetMapping("/trabajadores/{id}/detalle")

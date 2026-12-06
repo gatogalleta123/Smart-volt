@@ -8,5 +8,6 @@ import java.util.List;
 public interface AdminAvisoService {
     List<AvisoAdminDTO> obtenerAvisos(Long faenaId);
 
-    AvisoAdminDTO enviarAviso(FormularioAvisoDTO formulario, String autorNombre);
+    /** El autor es el usuario autenticado (autorId, del JWT); su nombre se lee de la BD. */
+    AvisoAdminDTO enviarAviso(FormularioAvisoDTO formulario, Long autorId);
 }
