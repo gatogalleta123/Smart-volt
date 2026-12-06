@@ -25,6 +25,8 @@ import java.util.List;
  * Así, una ruta pública (login) sigue funcionando aunque el cliente envíe un token vencido,
  * y en una ruta protegida Spring Security responde 401 con el mensaje adecuado.
  *
+ * Si se le entrega una ListaNegraTokens, también rechaza los access tokens revocados por logout.
+ *
  * No se registra como @Component para que Spring Boot no lo agregue también como filtro
  * de servlet (se ejecutaría fuera de la cadena de seguridad). Se crea en SecurityConfig.
  */
@@ -37,9 +39,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String PREFIJO_ROL = "ROLE_";
 
     private final JwtService jwtService;
+    private final ListaNegraTokens listaNegra; // puede ser null (pruebas unitarias del filtro)
 
     public JwtAuthenticationFilter(JwtService jwtService) {
+        this(jwtService, null);
+    }
+
+    public JwtAuthenticationFilter(JwtService jwtService, ListaNegraTokens listaNegra) {
         this.jwtService = jwtService;
+        this.listaNegra = listaNegra;
     }
 
     @Override
@@ -51,6 +59,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (token != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             try {
                 TokenClaims claims = jwtService.validar(token);
+                if (listaNegra != null && listaNegra.estaRevocado(claims.tokenId())) {
+                    throw new TokenInvalidoException("Token inválido o expirado.", null);
+                }
                 autenticar(claims, request);
             } catch (TokenInvalidoException e) {
                 SecurityContextHolder.clearContext();
@@ -72,7 +83,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         return token.isEmpty() ? null : token;
     }
 
-    /** El principal es TokenClaims: en el Paso 5 los controladores leerán de aquí id, rol y faena. */
+    /** El principal es TokenClaims: los controladores leen de aquí id, rol y faena. */
     private static void autenticar(TokenClaims claims, HttpServletRequest request) {
         UsernamePasswordAuthenticationToken autenticacion = UsernamePasswordAuthenticationToken.authenticated(
                 claims,

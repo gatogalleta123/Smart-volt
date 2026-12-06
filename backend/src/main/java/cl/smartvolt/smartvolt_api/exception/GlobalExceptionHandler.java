@@ -23,6 +23,7 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.http.HttpHeaders;
 
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -52,6 +53,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(CuentaInactivaException.class)
     public ResponseEntity<ErrorResponse> cuentaInactiva(CuentaInactivaException e) {
         return responder(HttpStatus.FORBIDDEN, e.getMessage());
+    }
+
+    /** Demasiados intentos de login fallidos: 429 con Retry-After (segundos). */
+    @ExceptionHandler(DemasiadosIntentosException.class)
+    public ResponseEntity<ErrorResponse> demasiadosIntentos(DemasiadosIntentosException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.getSegundosEspera()))
+                .body(ErrorResponse.de(HttpStatus.TOO_MANY_REQUESTS.value(), e.getMessage()));
     }
 
     /** Token mal formado, manipulado o expirado (lo reenvía ManejadorErroresSeguridad). */

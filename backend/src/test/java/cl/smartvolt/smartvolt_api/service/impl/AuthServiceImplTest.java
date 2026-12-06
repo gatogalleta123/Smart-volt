@@ -14,6 +14,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import cl.smartvolt.smartvolt_api.config.SesionProperties;
+import cl.smartvolt.smartvolt_api.security.ListaNegraTokens;
+import cl.smartvolt.smartvolt_api.service.RefreshTokenService;
+
 import java.time.Duration;
 import java.util.Optional;
 
@@ -44,7 +48,10 @@ class AuthServiceImplTest {
         when(encoder.encode(anyString())).thenReturn(HASH_FICTICIO);
         servicio = new AuthServiceImpl(
                 repositorio, encoder, jwtService,
-                new JwtProperties("secreto", "smartvolt-api", Duration.ofMinutes(15)));
+                new JwtProperties("secreto", "smartvolt-api", Duration.ofMinutes(15)),
+                new SesionProperties(Duration.ofDays(7), 5, 30, Duration.ofMinutes(15), Duration.ofMinutes(15)),
+                mock(RefreshTokenService.class),
+                mock(ListaNegraTokens.class));
     }
 
     private static Trabajador trabajador(boolean activo) {

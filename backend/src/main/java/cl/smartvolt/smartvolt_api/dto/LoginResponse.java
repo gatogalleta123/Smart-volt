@@ -20,6 +20,10 @@ public class LoginResponse {
     /** JWT que la app debe enviar en el header "Authorization: Bearer <token>". */
     private String accessToken;
     private String tokenType;
-    /** Segundos de vida del token, para que la app sepa cuándo debe volver a iniciar sesión. */
+    /** Segundos de vida del token, para que la app sepa cuándo debe renovarlo. */
     private Long expiresInSeconds;
+
+    /** Token opaco para obtener un access token nuevo en POST /api/v1/auth/refresh. Se rota en cada uso. */
+    private String refreshToken;
+    private Long refreshExpiresInSeconds;
 }

@@ -47,6 +47,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en el archivo .env}
       JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en el archivo .env}
       JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-15m}
+      JWT_REFRESH_TTL: ${JWT_REFRESH_TTL:-7d}
       SWAGGER_USER: ${SWAGGER_USER:?Define SWAGGER_USER en el archivo .env}
       SWAGGER_PASSWORD: ${SWAGGER_PASSWORD:?Define SWAGGER_PASSWORD en el archivo .env}
     depends_on:
