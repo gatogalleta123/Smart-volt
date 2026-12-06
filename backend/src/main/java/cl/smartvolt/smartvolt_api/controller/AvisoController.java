@@ -1,14 +1,16 @@
 package cl.smartvolt.smartvolt_api.controller;
 
-
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import cl.smartvolt.smartvolt_api.dto.AvisoResponse;
 import cl.smartvolt.smartvolt_api.dto.CrearAvisoRequest;
+import cl.smartvolt.smartvolt_api.security.TokenClaims;
 import cl.smartvolt.smartvolt_api.service.AvisoService;
 
 import java.util.List;
@@ -20,15 +22,20 @@ public class AvisoController {
 
     private final AvisoService avisoService;
 
-    // Obtener los avisos emitidos en la faena
+    // Leer avisos: cualquier usuario de esa faena (el administrador, de cualquiera)
     @GetMapping("/faena/{faenaId}")
+    @PreAuthorize("@autorizacion.puedeAccederFaena(authentication, #faenaId)")
     public ResponseEntity<List<AvisoResponse>> obtenerPorFaena(@PathVariable Long faenaId) {
         return ResponseEntity.ok(avisoService.obtenerAvisosPorFaena(faenaId));
     }
 
-    // Publicar un nuevo aviso para el equipo
+    // Publicar aviso: supervisor de esa faena o administrador; el autor sale del JWT
     @PostMapping
-    public ResponseEntity<AvisoResponse> crearAviso(@Valid @RequestBody CrearAvisoRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(avisoService.crearAviso(request));
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMINISTRADOR') and @autorizacion.puedeAccederFaena(authentication, #request.faenaId)")
+    public ResponseEntity<AvisoResponse> crearAviso(
+            @Valid @RequestBody CrearAvisoRequest request,
+            @AuthenticationPrincipal TokenClaims claims) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(avisoService.crearAviso(request, claims.trabajadorId()));
     }
 }

@@ -1,12 +1,12 @@
 package cl.smartvolt.smartvolt_api.service.impl;
 
-
-
 import cl.smartvolt.smartvolt_api.dto.IncidenciaResponse;
 import cl.smartvolt.smartvolt_api.dto.ResolverIncidenciaRequest;
 import cl.smartvolt.smartvolt_api.model.Incidencia;
+import cl.smartvolt.smartvolt_api.model.Trabajador;
 import cl.smartvolt.smartvolt_api.model.enums.EstadoIncidencia;
 import cl.smartvolt.smartvolt_api.repository.IncidenciaRepository;
+import cl.smartvolt.smartvolt_api.repository.TrabajadorRepository;
 import cl.smartvolt.smartvolt_api.service.IncidenciaService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,6 +21,7 @@ import java.util.stream.Collectors;
 public class IncidenciaServiceImpl implements IncidenciaService {
 
     private final IncidenciaRepository incidenciaRepository;
+    private final TrabajadorRepository trabajadorRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -34,17 +35,19 @@ public class IncidenciaServiceImpl implements IncidenciaService {
 
     @Override
     @Transactional
-    public IncidenciaResponse resolverIncidencia(Long incidenciaId, ResolverIncidenciaRequest request) {
+    public IncidenciaResponse resolverIncidencia(Long incidenciaId, ResolverIncidenciaRequest request,
+                                                 Long resolutorId) {
         Incidencia incidencia = incidenciaRepository.findById(incidenciaId)
                 .orElseThrow(() -> new IllegalArgumentException("Incidencia no encontrada con ID: " + incidenciaId));
+        Trabajador resolutor = trabajadorRepository.findById(resolutorId)
+                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado con ID: " + resolutorId));
 
         incidencia.setEstado(request.getNuevoEstado());
-        incidencia.setResueltoPor(request.getResueltoPor());
+        incidencia.setResueltoPor(resolutor.getNombreCompleto());
         incidencia.setObservaciones(request.getObservaciones());
         incidencia.setFechaResolucion(LocalDateTime.now());
 
-        Incidencia guardada = incidenciaRepository.save(incidencia);
-        return mapToResponse(guardada);
+        return mapToResponse(incidenciaRepository.save(incidencia));
     }
 
     private IncidenciaResponse mapToResponse(Incidencia i) {

@@ -1,7 +1,7 @@
 package cl.smartvolt.smartvolt_api.service.impl;
 
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,27 +17,37 @@ import cl.smartvolt.smartvolt_api.service.MarcaAsistenciaService;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class MarcaAsistenciaServiceImpl implements MarcaAsistenciaService {
 
+    private static final String MENSAJE_SIN_PERMISO = "No tienes permisos para realizar esta acción.";
+
     private final MarcaAsistenciaRepository marcaRepository;
     private final TrabajadorRepository trabajadorRepository;
 
     @Override
     @Transactional
-    public MarcaAsistenciaResponse registrarMarca(RegistrarMarcaRequest request) {
-        // Idempotencia: Si la marca generada offline en Room ya existe en BD, la
-        // devolvemos sin duplicar
-        if (marcaRepository.existsById(request.getId())) {
-            return mapToResponse(marcaRepository.findById(request.getId()).orElseThrow());
+    public MarcaAsistenciaResponse registrarMarca(RegistrarMarcaRequest request, Long trabajadorId) {
+        // La identidad es la del JWT: un trabajador no puede marcar a nombre de otro
+        if (request.getTrabajadorId() != null && !request.getTrabajadorId().equals(trabajadorId)) {
+            throw new AccessDeniedException(MENSAJE_SIN_PERMISO);
         }
 
-        Trabajador trabajador = trabajadorRepository.findById(request.getTrabajadorId())
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Trabajador no encontrado con ID: " + request.getTrabajadorId()));
+        // Idempotencia por UUID, pero solo si la marca existente es del mismo trabajador
+        Optional<MarcaAsistencia> existente = marcaRepository.findById(request.getId());
+        if (existente.isPresent()) {
+            if (!existente.get().getTrabajador().getId().equals(trabajadorId)) {
+                throw new AccessDeniedException(MENSAJE_SIN_PERMISO);
+            }
+            return mapToResponse(existente.get());
+        }
+
+        Trabajador trabajador = trabajadorRepository.findById(trabajadorId)
+                .orElseThrow(() -> new IllegalArgumentException("Trabajador no encontrado con ID: " + trabajadorId));
 
         EstadoMarca estadoFinal = request.getEstado() != null ? request.getEstado() : EstadoMarca.VALIDADA;
 
@@ -54,15 +64,14 @@ public class MarcaAsistenciaServiceImpl implements MarcaAsistenciaService {
                 .esSimulada(request.getEsSimulada() != null ? request.getEsSimulada() : false)
                 .build();
 
-        MarcaAsistencia guardada = marcaRepository.save(nuevaMarca);
-        return mapToResponse(guardada);
+        return mapToResponse(marcaRepository.save(nuevaMarca));
     }
 
     @Override
     @Transactional
-    public List<MarcaAsistenciaResponse> sincronizarLote(List<RegistrarMarcaRequest> solicitudes) {
+    public List<MarcaAsistenciaResponse> sincronizarLote(List<RegistrarMarcaRequest> solicitudes, Long trabajadorId) {
         return solicitudes.stream()
-                .map(this::registrarMarca)
+                .map(solicitud -> registrarMarca(solicitud, trabajadorId))
                 .collect(Collectors.toList());
     }
 
@@ -95,7 +104,6 @@ public class MarcaAsistenciaServiceImpl implements MarcaAsistenciaService {
         return mapToResponse(marca);
     }
 
-    // Mapper privado de Entidad a DTO de Respuesta
     private MarcaAsistenciaResponse mapToResponse(MarcaAsistencia entity) {
         return MarcaAsistenciaResponse.builder()
                 .id(entity.getId())

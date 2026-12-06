@@ -1,6 +1,5 @@
 package cl.smartvolt.smartvolt_api.service.impl;
 
-
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,8 +8,10 @@ import cl.smartvolt.smartvolt_api.dto.AvisoResponse;
 import cl.smartvolt.smartvolt_api.dto.CrearAvisoRequest;
 import cl.smartvolt.smartvolt_api.model.AvisoFaena;
 import cl.smartvolt.smartvolt_api.model.Faena;
+import cl.smartvolt.smartvolt_api.model.Trabajador;
 import cl.smartvolt.smartvolt_api.repository.AvisoFaenaRepository;
 import cl.smartvolt.smartvolt_api.repository.FaenaRepository;
+import cl.smartvolt.smartvolt_api.repository.TrabajadorRepository;
 import cl.smartvolt.smartvolt_api.service.AvisoService;
 
 import java.util.List;
@@ -22,6 +23,7 @@ public class AvisoServiceImpl implements AvisoService {
 
     private final AvisoFaenaRepository avisoRepository;
     private final FaenaRepository faenaRepository;
+    private final TrabajadorRepository trabajadorRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -34,21 +36,22 @@ public class AvisoServiceImpl implements AvisoService {
 
     @Override
     @Transactional
-    public AvisoResponse crearAviso(CrearAvisoRequest request) {
+    public AvisoResponse crearAviso(CrearAvisoRequest request, Long autorId) {
         Faena faena = faenaRepository.findById(request.getFaenaId())
                 .orElseThrow(() -> new IllegalArgumentException("Faena no encontrada con ID: " + request.getFaenaId()));
+        Trabajador autor = trabajadorRepository.findById(autorId)
+                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado con ID: " + autorId));
 
         AvisoFaena aviso = AvisoFaena.builder()
                 .faena(faena)
                 .titulo(request.getTitulo())
                 .mensaje(request.getMensaje())
                 .categoria(request.getCategoria())
-                .autorNombre(request.getAutorNombre())
+                .autorNombre(autor.getNombreCompleto())
                 .leido(false)
                 .build();
 
-        AvisoFaena guardado = avisoRepository.save(aviso);
-        return mapToResponse(guardado);
+        return mapToResponse(avisoRepository.save(aviso));
     }
 
     private AvisoResponse mapToResponse(AvisoFaena a) {

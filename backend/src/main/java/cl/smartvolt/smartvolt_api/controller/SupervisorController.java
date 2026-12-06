@@ -1,8 +1,8 @@
 package cl.smartvolt.smartvolt_api.controller;
 
-
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import cl.smartvolt.smartvolt_api.dto.ResumenAsistenciaResponse;
@@ -18,14 +18,16 @@ public class SupervisorController {
 
     private final SupervisorService supervisorService;
 
-    // Obtener resumen de asistencia del día en la faena
+    // Resumen de asistencia del día: supervisor de esa faena o administrador
     @GetMapping("/faena/{faenaId}/resumen-dia")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMINISTRADOR') and @autorizacion.puedeAccederFaena(authentication, #faenaId)")
     public ResponseEntity<ResumenAsistenciaResponse> obtenerResumenDia(@PathVariable Long faenaId) {
         return ResponseEntity.ok(supervisorService.obtenerResumenDia(faenaId));
     }
 
-    // Listar todo el personal de la faena con su estado de asistencia de hoy
+    // Personal de la faena con su estado de hoy
     @GetMapping("/faena/{faenaId}/personal")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMINISTRADOR') and @autorizacion.puedeAccederFaena(authentication, #faenaId)")
     public ResponseEntity<List<TrabajadorFaenaResponse>> obtenerPersonalFaena(@PathVariable Long faenaId) {
         return ResponseEntity.ok(supervisorService.obtenerPersonalFaena(faenaId));
     }

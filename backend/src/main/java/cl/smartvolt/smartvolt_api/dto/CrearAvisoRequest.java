@@ -1,10 +1,8 @@
 package cl.smartvolt.smartvolt_api.dto;
 
-
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
-
 
 import cl.smartvolt.smartvolt_api.model.enums.CategoriaAviso;
 
@@ -26,6 +24,5 @@ public class CrearAvisoRequest {
     @NotNull(message = "La categoría es obligatoria")
     private CategoriaAviso categoria;
 
-    @NotBlank(message = "El autor es obligatorio")
-    private String autorNombre;
+    // "autorNombre" ya no se recibe: el autor es el usuario autenticado (JWT)
 }
