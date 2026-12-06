@@ -12,10 +12,17 @@ object RetrofitAdmin {
 
     private val retrofit: Retrofit by lazy {
         val auth = Interceptor { chain ->
-            val request = chain.request().newBuilder().apply {
-                SesionAutenticada.actual?.accessToken
-                    ?.takeIf(String::isNotBlank)
-                    ?.let { header("Authorization", "Bearer $it") }
+            val originalRequest = chain.request()
+            val request = originalRequest.newBuilder().apply {
+                if (!originalRequest.url().encodedPath().endsWith("/api/v1/auth/login")) {
+                    SesionAutenticada.actual?.let { sesion ->
+                        val token = sesion.accessToken?.trim()?.takeIf(String::isNotEmpty)
+                        if (token != null) {
+                            val tipoToken = sesion.tokenType.trim().ifBlank { "Bearer" }
+                            header("Authorization", "$tipoToken $token")
+                        }
+                    }
+                }
             }.build()
             chain.proceed(request)
         }

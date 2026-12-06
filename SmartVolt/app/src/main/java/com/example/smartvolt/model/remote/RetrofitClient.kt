@@ -6,7 +6,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 object RetrofitClient {
 
-    // 10.0.2.2 es el alias para la máquina host desde el emulador de Android
+    // URL HTTPS de producción; 10.0.2.2 solo aplica a emuladores Android.
     private const val BASE_URL = "https://smart-volt-api.onrender.com/"
 
     val asistenciaApi: AsistenciaApiService by lazy {

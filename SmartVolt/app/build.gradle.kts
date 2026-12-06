@@ -12,7 +12,10 @@ val localProps = Properties().apply {
     val archivo = rootProject.file("local.properties")
     if (archivo.exists()) archivo.inputStream().use { load(it) }
 }
-val apiBaseUrl = localProps.getProperty("SMARTVOLT_API_BASE_URL", "http://10.0.2.2:8080/")
+val apiBaseUrl = localProps.getProperty(
+    "SMARTVOLT_API_BASE_URL",
+    "https://smart-volt-api.onrender.com/"
+)
     .trim()
     .let { if (it.endsWith("/")) it else "$it/" }
 
@@ -33,7 +36,7 @@ android {
     defaultConfig {
         applicationId = "com.example.smartvolt"
         minSdk = 24
-        targetSdk = 36
+        targetSdk = 35
         versionCode = 1
         versionName = "1.0"
 

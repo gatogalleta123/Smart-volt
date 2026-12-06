@@ -24,6 +24,7 @@ class PreferenciasSesion(private val context: Context) {
         val ROL = stringPreferencesKey("rol")
         val TRABAJADOR_ID = longPreferencesKey("trabajador_id")
         val ACCESS_TOKEN = stringPreferencesKey("access_token")
+        val TOKEN_TYPE = stringPreferencesKey("token_type")
         val FAENA_ID = longPreferencesKey("faena_id")
     }
 
@@ -48,6 +49,7 @@ class PreferenciasSesion(private val context: Context) {
             rol = rol,
             trabajadorId = trabajadorId,
             accessToken = accessToken,
+            tokenType = prefs[TOKEN_TYPE] ?: "Bearer",
             faenaId = prefs[FAENA_ID]
         )
     }
@@ -60,6 +62,7 @@ class PreferenciasSesion(private val context: Context) {
             prefs[ROL] = sesion.rol.name
             prefs[TRABAJADOR_ID] = sesion.trabajadorId
             sesion.accessToken?.let { prefs[ACCESS_TOKEN] = it } ?: prefs.remove(ACCESS_TOKEN)
+            prefs[TOKEN_TYPE] = sesion.tokenType
             sesion.faenaId?.let { prefs[FAENA_ID] = it } ?: prefs.remove(FAENA_ID)
         }
     }

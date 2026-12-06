@@ -18,10 +18,12 @@ class AdminApiContractTest {
 
     @Test
     fun `login request mantiene nombres del DTO Spring`() {
-        val json = gson.toJson(LoginRequestApi("admin@example.com", "password"))
+        val json = gson.toJson(LoginRequestApi("admin@example.com", "dummy-password"))
 
-        assertTrue(json.contains("\"correo\""))
-        assertTrue(json.contains("\"password\""))
+        assertEquals(
+            """{"correo":"admin@example.com","password":"dummy-password"}""",
+            json
+        )
     }
 
     @Test

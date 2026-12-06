@@ -30,6 +30,7 @@ class RemoteAuthRepository : AuthRepository {
             rol = rol,
             trabajadorId = respuesta.trabajadorId,
             accessToken = respuesta.accessToken,
+            tokenType = respuesta.tokenType,
             faenaId = respuesta.faenaId
         )
     }
