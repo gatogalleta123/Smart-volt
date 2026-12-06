@@ -2,7 +2,9 @@ package cl.smartvolt.smartvolt_api.service.admin.impl;
 
 import cl.smartvolt.smartvolt_api.dto.admin.FaenaAdminDTO;
 import cl.smartvolt.smartvolt_api.dto.admin.FormularioFaenaDTO;
+import cl.smartvolt.smartvolt_api.exception.FaenaConTrabajadoresException;
 import cl.smartvolt.smartvolt_api.model.Faena;
+import cl.smartvolt.smartvolt_api.model.Trabajador;
 import cl.smartvolt.smartvolt_api.repository.FaenaRepository;
 import cl.smartvolt.smartvolt_api.repository.TrabajadorRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,32 +14,34 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-class AdminFaenaServiceImplTest {
+class AdminFaenasServiceImplTest {
 
     private FaenaRepository faenaRepository;
     private TrabajadorRepository trabajadorRepository;
-    private AdminFaenaServiceImpl servicio;
+    private AdminFaenasServiceImpl servicio;
 
     @BeforeEach
     void preparar() {
         faenaRepository = mock(FaenaRepository.class);
         trabajadorRepository = mock(TrabajadorRepository.class);
-        servicio = new AdminFaenaServiceImpl(faenaRepository, trabajadorRepository);
+        servicio = new AdminFaenasServiceImpl(faenaRepository, trabajadorRepository);
     }
 
     @Test
-    void crearFaenaGuardaCoordenadasRadioYEstadoActivo() {
+    void crearFaenaGuardaCoordenadasRadioYEstadoActivoDelFormulario() {
         when(faenaRepository.save(any(Faena.class))).thenAnswer(invocacion -> {
             Faena faena = invocacion.getArgument(0);
             faena.setId(7L);
             return faena;
         });
-        when(trabajadorRepository.findByFaenaId(7L)).thenReturn(List.of());
+        when(trabajadorRepository.findByFaenaIdAndActivoTrue(7L)).thenReturn(List.of());
 
         FaenaAdminDTO respuesta = servicio.crearFaena(formulario(false));
 
@@ -49,7 +53,7 @@ class AdminFaenaServiceImplTest {
     }
 
     @Test
-    void actualizarFaenaPersisteCoordenadasYPermiteCambiarEstadoActivo() {
+    void actualizarFaenaPersisteCoordenadasYEstadoActivo() {
         Faena faena = Faena.builder()
                 .id(7L)
                 .nombre("Faena anterior")
@@ -61,7 +65,7 @@ class AdminFaenaServiceImplTest {
                 .build();
         when(faenaRepository.findById(7L)).thenReturn(Optional.of(faena));
         when(faenaRepository.save(faena)).thenReturn(faena);
-        when(trabajadorRepository.findByFaenaId(7L)).thenReturn(List.of());
+        when(trabajadorRepository.findByFaenaIdAndActivoTrue(7L)).thenReturn(List.of());
 
         FaenaAdminDTO respuesta = servicio.actualizarFaena(7L, formulario(false));
 
@@ -70,6 +74,22 @@ class AdminFaenaServiceImplTest {
         assertEquals(-70.6578, respuesta.getLonCentro());
         assertEquals(false, respuesta.getActiva());
         verify(faenaRepository).save(faena);
+    }
+
+    @Test
+    void noDesactivaFaenaConTrabajadoresActivos() {
+        Faena faena = Faena.builder()
+                .id(7L)
+                .nombre("Faena con equipo")
+                .activa(true)
+                .build();
+        when(faenaRepository.findById(7L)).thenReturn(Optional.of(faena));
+        when(trabajadorRepository.findByFaenaIdAndActivoTrue(7L))
+                .thenReturn(List.of(Trabajador.builder().build()));
+
+        assertThrows(FaenaConTrabajadoresException.class, () -> servicio.cambiarEstadoFaena(7L, false));
+
+        verify(faenaRepository, never()).save(any(Faena.class));
     }
 
     private static FormularioFaenaDTO formulario(boolean activa) {
