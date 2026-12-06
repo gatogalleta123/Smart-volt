@@ -74,7 +74,9 @@ public class AdminAsistenciaServiceImpl implements AdminAsistenciaService {
                 .id("F-" + faena.getId())
                 .nombre(faena.getNombre())
                 .direccion(faena.getDireccion())
-                .radioMetros(faena.getRadioMetros().intValue())
+                .latCentro(faena.getLatCentro())
+                .lonCentro(faena.getLonCentro())
+                .radioMetros(faena.getRadioMetros())
                 .supervisor("Andrés Morales")
                 .trabajadoresAsignados(equipo.size())
                 .activa(faena.getActiva())
@@ -163,10 +165,11 @@ public class AdminAsistenciaServiceImpl implements AdminAsistenciaService {
                 .id("F-" + (faena != null ? faena.getId() : 1L))
                 .nombre(faena != null ? faena.getNombre() : "Faena Principal")
                 .direccion(faena != null ? faena.getDireccion() : "Av. Central 1200")
-                .radioMetros(faena != null && faena.getRadioMetros() != null
-                        ? faena.getRadioMetros().intValue()
-                        : 150)
+                .latCentro(faena != null ? faena.getLatCentro() : null)
+                .lonCentro(faena != null ? faena.getLonCentro() : null)
+                .radioMetros(faena != null ? faena.getRadioMetros() : 150.0)
                 .supervisor("Andrés Morales")
+                .activa(faena != null && Boolean.TRUE.equals(faena.getActiva()))
                 .build();
 
         return UbicacionMarcaDTO.builder()

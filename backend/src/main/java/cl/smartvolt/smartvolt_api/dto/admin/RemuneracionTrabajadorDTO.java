@@ -1,5 +1,7 @@
 package cl.smartvolt.smartvolt_api.dto.admin;
 
+import java.math.BigDecimal;
+
 import lombok.*;
 
 @Getter
@@ -10,6 +12,6 @@ import lombok.*;
 public class RemuneracionTrabajadorDTO {
     private String nombre;
     private String cargo;
-    private Long bruto;
-    private Long liquido;
+    private BigDecimal bruto;
+    private BigDecimal liquido;
 }

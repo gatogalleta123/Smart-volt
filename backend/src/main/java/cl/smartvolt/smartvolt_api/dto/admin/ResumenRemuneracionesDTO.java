@@ -1,5 +1,6 @@
 package cl.smartvolt.smartvolt_api.dto.admin;
 
+import java.math.BigDecimal;
 import lombok.*;
 import java.util.List;
 
@@ -10,7 +11,7 @@ import java.util.List;
 @Builder
 public class ResumenRemuneracionesDTO {
     private String periodo;
-    private Long totalBruto;
-    private Long totalLiquido;
+    private BigDecimal totalBruto;
+    private BigDecimal totalLiquido;
     private List<RemuneracionTrabajadorDTO> detalle;
 }
