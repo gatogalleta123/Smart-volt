@@ -19,7 +19,8 @@ class MockAuthRepository : AuthRepository {
 
     private val cuentas = mapOf(
         "trabajador@smartvolt.cl" to CuentaMock("Hola#1234", "Juan Pérez", RolUsuario.TRABAJADOR, 2L),
-        "supervisor@smartvolt.cl" to CuentaMock("Super#1234", "Andrés Morales", RolUsuario.SUPERVISOR, 1L)
+        "supervisor@smartvolt.cl" to CuentaMock("Super#1234", "Andrés Morales", RolUsuario.SUPERVISOR, 1L),
+        "admin@smartvolt.cl" to CuentaMock("Admin#1234", "Admin Ejemplo", RolUsuario.ADMINISTRADOR, 7L)
     )
 
     override suspend fun iniciarSesion(correo: String, password: String): SesionUsuario {

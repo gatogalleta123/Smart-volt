@@ -3,6 +3,8 @@ package com.example.smartvolt.viewmodel
 import com.example.smartvolt.model.domain.RolUsuario
 import com.example.smartvolt.model.domain.SesionUsuario
 import com.example.smartvolt.model.local.preferences.PreferenciasSesion
+import com.example.smartvolt.model.navigation.Destinos
+import com.example.smartvolt.model.navigation.destinoInicial
 import com.example.smartvolt.model.repository.auth.AuthRepository
 import com.example.smartvolt.model.repository.auth.CredencialesInvalidasException
 import com.example.smartvolt.model.repository.supervisor.ErrorDeDatosException
@@ -87,17 +89,18 @@ class LoginViewModelTest {
     }
 
     @Test
-    fun `un administrador no puede entrar a la app movil`() = runTest {
+    fun `login administrador guarda la sesion y habilita su destino`() = runTest {
         coEvery { auth.iniciarSesion(any(), any()) } returns
                 SesionUsuario("admin@smartvolt.cl", "Admin", RolUsuario.ADMINISTRADOR, 9L)
         val vm = viewModel()
 
-        vm.iniciarSesion("admin@smartvolt.cl", "Admin#12345")
+        vm.iniciarSesion("admin@smartvolt.cl", "Admin#1234")
         advanceUntilIdle()
 
-        assertTrue(vm.estado.value.mensajes.single().contains("Administrador"))
-        assertNull(vm.estado.value.rolAutenticado)
-        coVerify(exactly = 0) { preferencias.guardarSesion(any()) }
+        assertTrue(vm.estado.value.mensajes.isEmpty())
+        assertEquals(RolUsuario.ADMINISTRADOR, vm.estado.value.rolAutenticado)
+        assertEquals(Destinos.HomeAdmin, RolUsuario.ADMINISTRADOR.destinoInicial())
+        coVerify { preferencias.guardarSesion(any()) }
     }
 
     @Test

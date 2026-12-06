@@ -16,6 +16,7 @@ import com.example.smartvolt.model.local.temporal.FotoTemporalStorage
 import com.example.smartvolt.model.navigation.Destinos
 import com.example.smartvolt.ui.theme.SmartVoltTheme
 import com.example.smartvolt.ui.view.LoginView
+import com.example.smartvolt.ui.view.admin.MainAdminContainerView
 import com.example.smartvolt.ui.view.MainContainerView
 import com.example.smartvolt.ui.view.SplashScreen
 import com.example.smartvolt.ui.view.SupervisorContainerView
@@ -60,6 +61,9 @@ class MainActivity : ComponentActivity() {
                         }
                         composable(route = Destinos.HomeSupervisor.ruta) {
                             SupervisorContainerView(onCerrarSesion = cerrarSesion)
+                        }
+                        composable(route = Destinos.HomeAdmin.ruta) {
+                            MainAdminContainerView(onCerrarSesion = cerrarSesion)
                         }
                     }
                 }

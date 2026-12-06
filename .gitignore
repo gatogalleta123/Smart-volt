@@ -8,6 +8,13 @@ local.properties
 
 # Log/OS Files
 *.log
+.DS_Store
+
+# Local scripts and documentation (except README files)
+*.py
+*.md
+!README.md
+!**/README.md
 
 # Android Studio generated files and folders
 captures/

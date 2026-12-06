@@ -14,6 +14,7 @@ sealed class Destinos(val ruta: String) {
     object Home : Destinos("home") // contenedor con la barra inferior
 
     object HomeSupervisor : Destinos("home_supervisor") // contenedor del supervisor
+    object HomeAdmin : Destinos("home_admin")
     object EscanerQr : Destinos("escaner_qr")
 
     // Pestañas de la barra inferior

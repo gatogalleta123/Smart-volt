@@ -25,11 +25,12 @@ SmartVolt propone validar la presencia física real del trabajador combinando:
 | Pantalla | Descripción |
 |---|---|
 | **Splash** | Pantalla de bienvenida con redirección automática al login. |
-| **Login** | Formulario de acceso de trabajador (autenticación simulada). |
+| **Login** | Acceso simulado por rol: trabajador, supervisor o administrador. |
 | **Inicio** | Saludo, botón de asistencia, avisos y estado de la jornada del día. |
 | **Asistencia** | Últimas marcas, resumen mensual de asistencias, calendario y horas extra por jornada (aprobadas, pendientes, rechazadas). |
 | **Marcaje** | Estado de conexión, faena asignada, estado de permisos (Bluetooth, GPS, cámara), flujo de validación con tótems y registro de marcas. |
 | **Perfil** | Datos personales del trabajador en modo lectura. |
+| **Administrador** | Inicio, asistencia, solicitudes, gestión de usuarios/faenas, remuneraciones, avisos y perfil (datos mock). |
 | **Menú** | Pendiente de implementación. |
 
 ### Flujo de marcaje (entrada)
@@ -57,9 +58,10 @@ Para ser transparentes sobre el alcance de esta versión:
 - Solicitud de permiso de cámara en tiempo de ejecución.
 - Componentes reutilizables: tarjetas de asistencia, calendario, resumen mensual, horas extra, permisos, marcaje.
 - Sistema de Geolocalización de GPs
+- Vistas, navegación y datos mock para el rol administrador.
 
 **Simulado / con datos ficticios**
-- Autenticación (el botón de ingreso solo navega a Inicio).
+- Autenticación de trabajador, supervisor y administrador con cuentas ficticias.
 - Lista de tótems y su búsqueda BLE.
 - Estado de permisos y de conexión.
 - Historial de asistencias, horas extra y calendario (datos de ejemplo).
@@ -70,7 +72,7 @@ Para ser transparentes sobre el alcance de esta versión:
 - Verificación de ubicación con geofencing sobre perímetros de faena.
 - Detección de Mock Locations / modo desarrollador.
 - Captura real de foto para validación de identidad.
-- Integración con backend (Retrofit + API REST / Spring Boot).
+- Conexión de las pantallas administrativas con el backend (por ahora usan un repositorio mock).
 - Vista del supervisor (`InicioSupervisorView`, vacía).
 
 ## Tecnologías
@@ -168,7 +170,7 @@ Para generar el APK de compilación de depuración desde terminal:
 
 ## Datos de prueba
 
-El proyecto utiliza **datos ficticios** en todas sus pantallas. No contiene bases de datos reales, nombres reales, credenciales, RUT ni datos personales de trabajadores.
+El proyecto utiliza **datos ficticios** en todas sus pantallas. No contiene bases de datos reales ni datos personales de trabajadores. El acceso admin de demostración es `admin@smartvolt.cl` / `Admin#1234`; no usar estas credenciales en producción.
 
 Los tótems de prueba están definidos en `MarcajeViewModel`:
 

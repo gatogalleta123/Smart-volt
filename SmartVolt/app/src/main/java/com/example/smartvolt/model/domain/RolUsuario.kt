@@ -1,9 +1,12 @@
 package com.example.smartvolt.model.domain
 
-/** Roles de la app .
- * En esta etapa solo hay vistas para TRABAJADOR y SUPERVISOR. */
+/** Roles disponibles en la aplicación. */
 enum class RolUsuario(val etiqueta: String) {
     TRABAJADOR("Trabajador"),
     SUPERVISOR("Supervisor"),
-    ADMINISTRADOR("Administrador")
+    ADMINISTRADOR("Administrador");
+
+    companion object {
+        fun desdeEtiqueta(texto: String): RolUsuario? = entries.firstOrNull { it.etiqueta == texto }
+    }
 }
