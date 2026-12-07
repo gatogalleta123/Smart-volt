@@ -5,6 +5,8 @@ import com.example.smartvolt.model.remote.dto.TrabajadorFaenaResponse
 import retrofit2.Response
 import retrofit2.http.GET
 import retrofit2.http.Path
+import retrofit2.http.Query
+import com.example.smartvolt.model.remote.dto.MarcaAsistenciaResponse
 
 interface SupervisorApiService {
 
@@ -17,6 +19,13 @@ interface SupervisorApiService {
     suspend fun obtenerPersonalFaena(
         @Path("faenaId") faenaId: Long
     ): Response<List<TrabajadorFaenaResponse>>
+
+    @GET("api/v1/supervisor/faena/{faenaId}/marcas")
+    suspend fun obtenerMarcasPorRango(
+        @Path("faenaId") faenaId: Long,
+        @Query("desde") desde: String,
+        @Query("hasta") hasta: String
+    ): Response<List<MarcaAsistenciaResponse>>
 }
 
 

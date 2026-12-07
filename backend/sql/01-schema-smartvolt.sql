@@ -11,6 +11,7 @@
 --    auditoria_eventos no se borra a propósito: no tiene FK y conserva el historial.
 DROP TABLE IF EXISTS refresh_tokens CASCADE;
 DROP TABLE IF EXISTS solicitudes_correccion CASCADE;
+DROP TABLE IF EXISTS aviso_lecturas CASCADE;
 DROP TABLE IF EXISTS avisos_faena CASCADE;
 DROP TABLE IF EXISTS incidencias CASCADE;
 DROP TABLE IF EXISTS marcas_asistencia CASCADE;
@@ -135,6 +136,15 @@ CREATE TABLE avisos_faena (
         REFERENCES faenas (id) ON DELETE CASCADE
 );
 
+-- La lectura pertenece a cada usuario, no al aviso completo.
+CREATE TABLE aviso_lecturas (
+    id SERIAL PRIMARY KEY,
+    aviso_id INT NOT NULL REFERENCES avisos_faena(id) ON DELETE CASCADE,
+    trabajador_id INT NOT NULL REFERENCES trabajadores(id) ON DELETE CASCADE,
+    leido_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_aviso_lectura_usuario UNIQUE (aviso_id, trabajador_id)
+);
+
 -- =========================================================
 -- TABLA: SOLICITUDES DE CORRECCIÓN (ADMINISTRADOR)
 -- =========================================================
@@ -168,6 +178,7 @@ create table solicitudes_correccion (
 -- =========================================================
 CREATE INDEX idx_incidencias_trabajador_estado ON incidencias (trabajador_id, estado_incidencia);
 CREATE INDEX idx_avisos_faena ON avisos_faena (faena_id);
+CREATE INDEX idx_aviso_lecturas_usuario ON aviso_lecturas(trabajador_id, aviso_id);
 CREATE INDEX idx_trabajadores_faena ON trabajadores(faena_id);
 CREATE INDEX idx_trabajadores_rut ON trabajadores(rut);
 CREATE INDEX idx_marcas_trabajador ON marcas_asistencia(trabajador_id);

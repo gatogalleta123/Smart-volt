@@ -19,4 +19,7 @@ public interface MarcaAsistenciaRepository extends JpaRepository<MarcaAsistencia
 
     List<MarcaAsistencia> findByTrabajadorIdAndEstadoOrderByFechaHoraDesc(
             Long trabajadorId, EstadoMarca estado);
+
+    List<MarcaAsistencia> findByTrabajadorFaenaIdAndFechaHoraBetweenOrderByFechaHoraDesc(
+            Long faenaId, LocalDateTime inicio, LocalDateTime fin);
 }

@@ -14,9 +14,6 @@ import com.example.smartvolt.model.remote.dto.MarcaAsistenciaResponse
 import com.example.smartvolt.model.remote.dto.TrabajadorFaenaResponse
 import com.example.smartvolt.model.repository.supervisor.AsistenciaSupervisorRepository
 import com.example.smartvolt.model.repository.supervisor.ErrorDeDatosException
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import retrofit2.Response
 import java.io.IOException
 import java.time.DateTimeException
@@ -155,22 +152,10 @@ class RemoteAsistenciaSupervisorRepository(
             "No se pudo obtener el personal de la faena"
         ).orEmpty()
         val nombres = personal.associate { it.id.toString() to it.nombreCompleto }
-
-        val marcas = coroutineScope {
-            personal.map { trabajador ->
-                async {
-                    val response = asistenciaApi.obtenerMarcasPorTrabajador(trabajador.id)
-                    bodyOrThrow(
-                        response,
-                        "No se pudieron obtener las marcas del trabajador ${trabajador.id}"
-                    ).orEmpty()
-                        .asSequence()
-                        .filter { it.fechaHora.substringBefore('T') in desdeIso..hastaIso }
-                        .map { it.toDomain(nombres[it.trabajadorId.toString()]) }
-                        .toList()
-                }
-            }.awaitAll().flatten()
-        }
+        val marcas = bodyOrThrow(
+            supervisorApi.obtenerMarcasPorRango(faenaId(), desdeIso, hastaIso),
+            "No se pudieron obtener las marcas de la faena"
+        ).orEmpty().map { it.toDomain(nombres[it.trabajadorId.toString()]) }
 
         return DatosAsistencia(personal, marcas)
     }

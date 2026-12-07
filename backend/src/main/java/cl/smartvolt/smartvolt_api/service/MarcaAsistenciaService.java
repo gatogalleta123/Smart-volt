@@ -4,6 +4,7 @@ import java.util.List;
 
 import cl.smartvolt.smartvolt_api.dto.MarcaAsistenciaResponse;
 import cl.smartvolt.smartvolt_api.dto.RegistrarMarcaRequest;
+import java.time.LocalDate;
 
 public interface MarcaAsistenciaService {
 
@@ -17,4 +18,7 @@ public interface MarcaAsistenciaService {
     List<MarcaAsistenciaResponse> obtenerMarcasDelMes(Long trabajadorId, int anio, int mes);
 
     MarcaAsistenciaResponse obtenerPorId(String id);
+
+    /** Marcas de una faena para la pantalla histórica del supervisor. */
+    List<MarcaAsistenciaResponse> obtenerMarcasPorFaenaEntre(Long faenaId, LocalDate desde, LocalDate hasta);
 }

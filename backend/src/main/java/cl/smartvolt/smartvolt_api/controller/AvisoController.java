@@ -25,8 +25,9 @@ public class AvisoController {
     // Leer avisos: cualquier usuario de esa faena (el administrador, de cualquiera)
     @GetMapping("/faena/{faenaId}")
     @PreAuthorize("@autorizacion.puedeAccederFaena(authentication, #faenaId)")
-    public ResponseEntity<List<AvisoResponse>> obtenerPorFaena(@PathVariable Long faenaId) {
-        return ResponseEntity.ok(avisoService.obtenerAvisosPorFaena(faenaId));
+    public ResponseEntity<List<AvisoResponse>> obtenerPorFaena(@PathVariable Long faenaId,
+            @AuthenticationPrincipal TokenClaims claims) {
+        return ResponseEntity.ok(avisoService.obtenerAvisosPorFaena(faenaId, claims.trabajadorId()));
     }
 
     // Publicar aviso: supervisor de esa faena o administrador; el autor sale del JWT
@@ -37,5 +38,21 @@ public class AvisoController {
             @AuthenticationPrincipal TokenClaims claims) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(avisoService.crearAviso(request, claims.trabajadorId()));
+    }
+
+    @PutMapping("/{avisoId}/lectura")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> marcarLeido(@PathVariable Long avisoId,
+            @AuthenticationPrincipal TokenClaims claims) {
+        avisoService.marcarLeido(avisoId, claims.trabajadorId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/faena/{faenaId}/lecturas")
+    @PreAuthorize("@autorizacion.puedeAccederFaena(authentication, #faenaId)")
+    public ResponseEntity<Void> marcarTodosLeidos(@PathVariable Long faenaId,
+            @AuthenticationPrincipal TokenClaims claims) {
+        avisoService.marcarTodosLeidos(faenaId, claims.trabajadorId());
+        return ResponseEntity.noContent().build();
     }
 }

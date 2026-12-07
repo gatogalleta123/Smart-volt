@@ -95,23 +95,31 @@ class MarcaRepository(
         var rechazadas = 0
         var ultimoCodigo: Int? = null
 
+        // Cuando hay acumulación offline, el endpoint transaccional conserva el orden y evita
+        // que una sincronización parcial deje una secuencia de jornada inconsistente.
+        if (pendientes.size > 1) {
+            try {
+                val respuesta = api.sincronizarLote(pendientes.map { it.aRequest() })
+                when {
+                    respuesta.isSuccessful -> {
+                        val marcas = respuesta.body()
+                            ?: return ResultadoSincronizacion(
+                                rechazadas = pendientes.size, codigoHttp = respuesta.code(), respuestaInesperada = true
+                            )
+                        marcas.forEach { servidor -> dao.marcarComoSincronizada(servidor.id, servidor.estado) }
+                        return ResultadoSincronizacion(enviadas = marcas.size)
+                    }
+                    respuesta.code() == 401 -> return ResultadoSincronizacion(codigoHttp = 401, sinSesion = true)
+                    else -> return ResultadoSincronizacion(rechazadas = pendientes.size, codigoHttp = respuesta.code())
+                }
+            } catch (e: IOException) {
+                return ResultadoSincronizacion(sinConexion = true)
+            }
+        }
+
         for (entity in pendientes) {
             try {
-                val respuesta = api.registrarMarca(
-                    RegistrarMarcaRequest(
-                        id = entity.id,
-                        tipo = entity.tipo,
-                        estado = EstadoMarca.PENDIENTE,
-                        fechaHora = FECHA_HORA_FORMATO.format(
-                            Date(entity.creadoEn).toInstant().atZone(ZONA_CHILE).toLocalDateTime()
-                        ),
-                        ubicacionFaena = entity.ubicacionFaena,
-                        latitud = entity.latitud,
-                        longitud = entity.longitud,
-                        precisionMetros = entity.precisionMetros,
-                        esSimulada = entity.esSimulada
-                    )
-                )
+                val respuesta = api.registrarMarca(entity.aRequest())
                 when {
                     respuesta.isSuccessful -> {
                         // El estado lo decide el servidor (geocerca, precisión, ubicación simulada)
@@ -176,6 +184,21 @@ class MarcaRepository(
             esSimulada = esSimulada
         )
     }
+
+    /** La hora enviada nace de la captura persistida en Room, no del instante de sincronización. */
+    private fun MarcaEntity.aRequest() = RegistrarMarcaRequest(
+        id = id,
+        tipo = tipo,
+        estado = EstadoMarca.PENDIENTE,
+        fechaHora = FECHA_HORA_FORMATO.format(
+            Date(creadoEn).toInstant().atZone(ZONA_CHILE).toLocalDateTime()
+        ),
+        ubicacionFaena = ubicacionFaena,
+        latitud = latitud,
+        longitud = longitud,
+        precisionMetros = precisionMetros,
+        esSimulada = esSimulada
+    )
 
     private companion object {
         val ZONA_CHILE: ZoneId = ZoneId.of("America/Santiago")

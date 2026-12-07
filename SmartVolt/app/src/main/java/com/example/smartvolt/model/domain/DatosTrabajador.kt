@@ -11,7 +11,7 @@ enum class DiaSemana(val abreviatura: String, val nombre: String) {
     DOMINGO("Do", "Domingo")
 }
 
-/** Datos del trabajador que se muestran en el perfil (solo lectura). Datos ficticios en el MVP. */
+/** Datos del trabajador autenticado que se muestran en el perfil (solo lectura). */
 data class DatosTrabajador(
     val rut: String = "",
     val nombreCompleto: String = "",

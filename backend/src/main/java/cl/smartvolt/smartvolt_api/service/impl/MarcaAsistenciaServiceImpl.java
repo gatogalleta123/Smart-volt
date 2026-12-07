@@ -173,6 +173,17 @@ public class MarcaAsistenciaServiceImpl implements MarcaAsistenciaService {
         return mapToResponse(marca);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<MarcaAsistenciaResponse> obtenerMarcasPorFaenaEntre(Long faenaId, LocalDate desde, LocalDate hasta) {
+        if (desde.isAfter(hasta)) {
+            throw new IllegalArgumentException("La fecha inicial no puede ser posterior a la fecha final.");
+        }
+        return marcaRepository.findByTrabajadorFaenaIdAndFechaHoraBetweenOrderByFechaHoraDesc(
+                        faenaId, desde.atStartOfDay(), hasta.atTime(LocalTime.MAX))
+                .stream().map(this::mapToResponse).collect(Collectors.toList());
+    }
+
     private MarcaAsistenciaResponse mapToResponse(MarcaAsistencia entity) {
         return MarcaAsistenciaResponse.builder()
                 .id(entity.getId())

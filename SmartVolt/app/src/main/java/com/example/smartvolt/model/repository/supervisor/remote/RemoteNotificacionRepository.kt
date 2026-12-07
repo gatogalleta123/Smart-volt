@@ -15,7 +15,8 @@ class RemoteNotificacionRepository(
     private val api: AvisoApiService = RetrofitClient.avisoApi
 ) : NotificacionRepository {
 
-    private fun faenaId(): Long = SesionAutenticada.actual?.faenaId ?: 1L
+    private fun faenaId(): Long = SesionAutenticada.actual?.faenaId
+        ?: throw ErrorDeDatosException("La sesión activa no contiene una faena asignada.")
 
     override fun observarNotificaciones(): Flow<List<Notificacion>> = flow {
         try {
@@ -26,8 +27,8 @@ class RemoteNotificacionRepository(
                     .getOrDefault(CategoriaNotificacion.ASISTENCIA)
 
                 val fechaHoraSplit = dto.creadoEn?.split("T")
-                val fechaIso = fechaHoraSplit?.getOrNull(0) ?: "2026-12-03"
-                val hora = fechaHoraSplit?.getOrNull(1)?.take(5) ?: "08:00"
+                val fechaIso = fechaHoraSplit?.getOrNull(0) ?: java.time.LocalDate.now().toString()
+                val hora = fechaHoraSplit?.getOrNull(1)?.take(5) ?: "--:--"
 
                 Notificacion(
                     id = dto.id.toString(),
@@ -46,10 +47,26 @@ class RemoteNotificacionRepository(
     }
 
     override suspend fun marcarComoLeida(id: String) {
-        // La lectura persistente por usuario se completará en B8/A2
+        val avisoId = id.toLongOrNull()
+            ?: throw ErrorDeDatosException("El identificador del aviso no es válido.")
+        try {
+            val respuesta = api.marcarLeido(avisoId)
+            if (!respuesta.isSuccessful) {
+                throw ErrorDeDatosException("No se pudo marcar el aviso como leído (HTTP ${respuesta.code()}).")
+            }
+        } catch (e: IOException) {
+            throw ErrorDeDatosException("Sin conexión para actualizar el aviso.", e)
+        }
     }
 
     override suspend fun marcarTodasComoLeidas() {
-        // La lectura persistente por usuario se completará en B8/A2
+        try {
+            val respuesta = api.marcarTodosLeidos(faenaId())
+            if (!respuesta.isSuccessful) {
+                throw ErrorDeDatosException("No se pudieron actualizar los avisos (HTTP ${respuesta.code()}).")
+            }
+        } catch (e: IOException) {
+            throw ErrorDeDatosException("Sin conexión para actualizar los avisos.", e)
+        }
     }
 }

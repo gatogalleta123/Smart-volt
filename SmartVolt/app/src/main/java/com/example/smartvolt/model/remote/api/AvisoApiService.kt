@@ -7,6 +7,7 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.PUT
 
 interface AvisoApiService {
 
@@ -19,4 +20,10 @@ interface AvisoApiService {
     suspend fun crearAviso(
         @Body request: CrearAvisoRequest
     ): Response<AvisoResponse>
+
+    @PUT("api/v1/avisos/{avisoId}/lectura")
+    suspend fun marcarLeido(@Path("avisoId") avisoId: Long): Response<Unit>
+
+    @PUT("api/v1/avisos/faena/{faenaId}/lecturas")
+    suspend fun marcarTodosLeidos(@Path("faenaId") faenaId: Long): Response<Unit>
 }

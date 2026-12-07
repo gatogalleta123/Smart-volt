@@ -15,7 +15,8 @@ class RemoteIncidenciaRepository(
     private val api: IncidenciaApiService = RetrofitClient.incidenciaApi
 ) : IncidenciaRepository {
 
-    private fun faenaId(): Long = SesionAutenticada.actual?.faenaId ?: 1L
+    private fun faenaId(): Long = SesionAutenticada.actual?.faenaId
+        ?: throw ErrorDeDatosException("La sesión activa no contiene una faena asignada.")
 
     override suspend fun obtenerPendientes(): List<Incidencia> {
         return try {
@@ -27,19 +28,19 @@ class RemoteIncidenciaRepository(
                     .getOrDefault(TipoIncidencia.UBICACION_FUERA_PERIMETRO)
 
                 val fechaHoraSplit = dto.creadoEn?.split("T")
-                val fechaIso = fechaHoraSplit?.getOrNull(0) ?: "2026-12-03"
-                val hora = fechaHoraSplit?.getOrNull(1)?.take(5) ?: "08:30"
+                val fechaIso = fechaHoraSplit?.getOrNull(0) ?: java.time.LocalDate.now().toString()
+                val hora = fechaHoraSplit?.getOrNull(1)?.take(5) ?: "--:--"
 
                 Incidencia(
                     id = dto.id.toString(),
                     trabajadorId = dto.trabajadorId.toString(),
                     trabajadorNombre = dto.nombreTrabajador,
-                    trabajadorCargo = "Trabajador de Obra",
+                    trabajadorCargo = "",
                     tipo = tipoEnum,
                     tipoMarca = TipoMarca.ENTRADA,
                     fechaIso = fechaIso,
                     hora = hora,
-                    faena = "Faena Principal",
+                    faena = "",
                     distanciaMetros = dto.distanciaMetros,
                     precisionMetros = dto.precisionMetros
                 )

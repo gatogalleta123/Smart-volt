@@ -10,6 +10,10 @@ import cl.smartvolt.smartvolt_api.dto.TrabajadorFaenaResponse;
 import cl.smartvolt.smartvolt_api.service.SupervisorService;
 
 import java.util.List;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
+import cl.smartvolt.smartvolt_api.dto.MarcaAsistenciaResponse;
+import cl.smartvolt.smartvolt_api.service.MarcaAsistenciaService;
 
 @RestController
 @RequestMapping("/api/v1/supervisor")
@@ -17,6 +21,7 @@ import java.util.List;
 public class SupervisorController {
 
     private final SupervisorService supervisorService;
+    private final MarcaAsistenciaService asistenciaService;
 
     // Resumen de asistencia del día: supervisor de esa faena o administrador
     @GetMapping("/faena/{faenaId}/resumen-dia")
@@ -30,5 +35,15 @@ public class SupervisorController {
     @PreAuthorize("hasAnyRole('SUPERVISOR','ADMINISTRADOR') and @autorizacion.puedeAccederFaena(authentication, #faenaId)")
     public ResponseEntity<List<TrabajadorFaenaResponse>> obtenerPersonalFaena(@PathVariable Long faenaId) {
         return ResponseEntity.ok(supervisorService.obtenerPersonalFaena(faenaId));
+    }
+
+    /** Historial agregado para supervisor: evita una petición por cada trabajador. */
+    @GetMapping("/faena/{faenaId}/marcas")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMINISTRADOR') and @autorizacion.puedeAccederFaena(authentication, #faenaId)")
+    public ResponseEntity<List<MarcaAsistenciaResponse>> obtenerMarcasPorRango(
+            @PathVariable Long faenaId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        return ResponseEntity.ok(asistenciaService.obtenerMarcasPorFaenaEntre(faenaId, desde, hasta));
     }
 }
