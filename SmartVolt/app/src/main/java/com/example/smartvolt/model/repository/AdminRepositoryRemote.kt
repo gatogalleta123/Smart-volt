@@ -49,13 +49,10 @@ class AdminRepositoryRemote : AdminRepository {
         }
     }
 
-    override suspend fun obtenerPerfil(): DatosAdmin {
-        val adminId = sesion().trabajadorId
-        return api.perfil(adminId)
-    }
+    override suspend fun obtenerPerfil(): DatosAdmin = api.perfil()
 
     override suspend fun obtenerResumenInicio(): ResumenInicioAdmin? =
-        opcional { api.inicio(sesion().trabajadorId) }
+        opcional { api.inicio() }
 
     override suspend fun obtenerAsistenciaHoy(): AsistenciaDia? =
         opcional { api.asistenciaHoy(faenaId()) }
@@ -76,14 +73,14 @@ class AdminRepositoryRemote : AdminRepository {
 
     override suspend fun aprobarSolicitud(idSolicitud: String) {
         verificar(
-            api.aprobar(idNumerico(idSolicitud, "SOL-"), sesion().nombre),
+            api.aprobar(idNumerico(idSolicitud, "SOL-")),
             "No se pudo aprobar"
         )
     }
 
     override suspend fun rechazarSolicitud(idSolicitud: String, motivo: String) {
         verificar(
-            api.rechazar(idNumerico(idSolicitud, "SOL-"), motivo.trim(), sesion().nombre),
+            api.rechazar(idNumerico(idSolicitud, "SOL-"), motivo.trim()),
             "No se pudo rechazar"
         )
     }
@@ -149,10 +146,7 @@ class AdminRepositoryRemote : AdminRepository {
         api.avisos(faenaId())
 
     override suspend fun enviarAviso(formulario: FormularioAviso) {
-        verificar(
-            api.enviarAviso(formulario, sesion().nombre),
-            "No se pudo enviar el aviso"
-        )
+        verificar(api.enviarAviso(formulario), "No se pudo enviar el aviso")
     }
 
     private fun faenaId(): Long = sesion().faenaId

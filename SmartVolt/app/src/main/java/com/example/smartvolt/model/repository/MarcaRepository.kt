@@ -20,12 +20,12 @@ import java.util.Locale
 import java.util.UUID
 
 /**
- * @param obtenerTrabajadorId entrega el ID de la sesión activa, o null si no hay sesión.
+ * @param haySesion indica si hay una sesión activa (la identidad la pone el servidor desde el JWT).
  * @param api inyectable para poder probar el repositorio con un doble de prueba.
  */
 class MarcaRepository(
     private val dao: MarcaDao,
-    private val obtenerTrabajadorId: suspend () -> Long?,
+    private val haySesion: suspend () -> Boolean,
     private val api: AsistenciaApiService = RetrofitClient.asistenciaApi
 ) {
 
@@ -75,9 +75,12 @@ class MarcaRepository(
      * Envía las marcas pendientes con el ID de la sesión. No lanza por fallos de red ni de
      * servidor: los informa en el resultado. Las marcas fallidas siguen pendientes en Room.
      */
+    /**
+     * Envía las marcas pendientes. No lanza por fallos de red ni de servidor: los informa en el
+     * resultado. Las marcas fallidas siguen pendientes en Room.
+     */
     suspend fun sincronizarPendientes(): ResultadoSincronizacion {
-        val trabajadorId = obtenerTrabajadorId()
-            ?: return ResultadoSincronizacion(sinSesion = true)
+        if (!haySesion()) return ResultadoSincronizacion(sinSesion = true)
         val pendientes = dao.pendientesDeSincronizar()
         if (pendientes.isEmpty()) return ResultadoSincronizacion()
 
@@ -91,19 +94,26 @@ class MarcaRepository(
                 val respuesta = api.registrarMarca(
                     RegistrarMarcaRequest(
                         id = entity.id,
-                        trabajadorId = trabajadorId,
                         tipo = entity.tipo,
                         estado = EstadoMarca.PENDIENTE,
                         fechaHora = formatoFecha.format(Date(entity.creadoEn)),
                         ubicacionFaena = entity.ubicacionFaena
                     )
                 )
-                if (respuesta.isSuccessful) {
-                    dao.marcarComoSincronizada(entity.id, EstadoMarca.VALIDADA)
-                    enviadas++
-                } else {
-                    rechazadas++
-                    ultimoCodigo = respuesta.code()
+                when {
+                    respuesta.isSuccessful -> {
+                        // El estado lo decide el servidor (geocerca, precisión, ubicación simulada)
+                        val estadoServidor = respuesta.body()?.estado ?: EstadoMarca.PENDIENTE
+                        dao.marcarComoSincronizada(entity.id, estadoServidor)
+                        enviadas++
+                    }
+                    // La renovación automática ya falló: la sesión no es válida
+                    respuesta.code() == 401 ->
+                        return ResultadoSincronizacion(enviadas, rechazadas, 401, sinSesion = true)
+                    else -> {
+                        rechazadas++
+                        ultimoCodigo = respuesta.code()
+                    }
                 }
             } catch (e: IOException) {
                 // Sin red no tiene sentido seguir con el resto

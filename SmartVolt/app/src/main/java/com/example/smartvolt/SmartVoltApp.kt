@@ -2,6 +2,8 @@ package com.example.smartvolt
 
 import android.app.Application
 import androidx.preference.PreferenceManager
+import com.example.smartvolt.model.local.preferences.PreferenciasSesion
+import com.example.smartvolt.model.remote.GestorSesion
 import org.osmdroid.config.Configuration
 
 class SmartVoltApp : Application() {
@@ -15,5 +17,7 @@ class SmartVoltApp : Application() {
         config.osmdroidBasePath = cacheDir        // caché de tiles
         config.osmdroidTileCache = cacheDir.resolve("tiles")
 
+        // Persistencia de la sesión para la renovación automática del token
+        GestorSesion.inicializar(PreferenciasSesion(this))
     }
 }

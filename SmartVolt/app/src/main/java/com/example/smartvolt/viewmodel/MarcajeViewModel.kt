@@ -22,16 +22,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
-import com.example.smartvolt.model.local.preferences.PreferenciasSesion
-import kotlinx.coroutines.flow.first
+import com.example.smartvolt.model.remote.SesionAutenticada
 
 class MarcajeViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val preferencias = PreferenciasSesion(application)
 
     private val repository = MarcaRepository(
         dao = SmartVoltDatabase.getInstance(application).marcaDao(),
-        obtenerTrabajadorId = { preferencias.sesion.first()?.trabajadorId }
+        haySesion = { SesionAutenticada.actual != null }
     )
 
     val marcas: StateFlow<List<RegistroMarca>> = repository.observarMarcas()

@@ -1,9 +1,9 @@
 package com.example.smartvolt.model.repository.auth.remote
 
-import com.example.smartvolt.model.domain.RolUsuario
 import com.example.smartvolt.model.domain.SesionUsuario
 import com.example.smartvolt.model.remote.LoginRequestApi
 import com.example.smartvolt.model.remote.RetrofitAdmin
+import com.example.smartvolt.model.remote.aSesion
 import com.example.smartvolt.model.repository.auth.AuthRepository
 import com.example.smartvolt.model.repository.auth.CredencialesInvalidasException
 import com.example.smartvolt.model.repository.supervisor.ErrorDeDatosException
@@ -21,18 +21,11 @@ class RemoteAuthRepository : AuthRepository {
             throw ErrorDeDatosException("No se pudo conectar con el servidor. Revisa la conexión.", e)
         }
 
-        val rol = runCatching { RolUsuario.valueOf(respuesta.rol) }.getOrElse {
-            throw ErrorDeDatosException("El servidor devolvió un rol no reconocido.", it)
+        return try {
+            respuesta.aSesion()
+        } catch (e: IllegalStateException) {
+            throw ErrorDeDatosException(e.message ?: "Respuesta de inicio de sesión inválida.", e)
         }
-        return SesionUsuario(
-            correo = respuesta.correo,
-            nombre = respuesta.nombre,
-            rol = rol,
-            trabajadorId = respuesta.trabajadorId,
-            accessToken = respuesta.accessToken,
-            tokenType = respuesta.tokenType,
-            faenaId = respuesta.faenaId
-        )
     }
 
     private fun mensajeError(error: HttpException): String {

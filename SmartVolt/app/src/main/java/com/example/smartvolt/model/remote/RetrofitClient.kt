@@ -5,56 +5,52 @@ import com.example.smartvolt.model.remote.api.AsistenciaApiService
 import com.example.smartvolt.model.remote.api.AvisoApiService
 import com.example.smartvolt.model.remote.api.IncidenciaApiService
 import com.example.smartvolt.model.remote.api.SupervisorApiService
-import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
 /**
- * Cliente Retrofit centralizado para la aplicación SmartVolt.
- * Comparte la URL base y el interceptor de autorización JWT entre todas las APIs REST.
+ * Cliente Retrofit centralizado. Dos clientes OkHttp:
+ * - con sesión: adjunta el JWT y renueva ante un 401.
+ * - sin sesión: solo para refresh y logout (evita bucles de 401).
  */
 object RetrofitClient {
 
     val URL_BASE: String get() = BuildConfig.SMARTVOLT_API_BASE_URL
 
-    private val authInterceptor = Interceptor { chain ->
-        val originalRequest = chain.request()
-        val requestBuilder = originalRequest.newBuilder()
+    // Render (plan gratuito) tarda ~1 min en despertar: los timeouts deben cubrirlo
+    private const val TIMEOUT_CONEXION_S = 60L
+    private const val TIMEOUT_LECTURA_S = 90L
+    private const val TIMEOUT_ESCRITURA_S = 60L
 
-        // No adjuntar token en el endpoint público de inicio de sesión
-        val esRutaPublica = originalRequest.url().encodedPath().endsWith("/api/v1/auth/login")
-
-        if (!esRutaPublica) {
-            SesionAutenticada.actual?.let { sesion ->
-                val token = sesion.accessToken?.trim()?.takeIf(String::isNotEmpty)
-                if (token != null) {
-                    val tipoToken = sesion.tokenType.trim().ifBlank { "Bearer" }
-                    requestBuilder.header("Authorization", "$tipoToken $token")
-                }
-            }
-        }
-
-        chain.proceed(requestBuilder.build())
+    private val clienteBase: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(TIMEOUT_CONEXION_S, TimeUnit.SECONDS)
+            .readTimeout(TIMEOUT_LECTURA_S, TimeUnit.SECONDS)
+            .writeTimeout(TIMEOUT_ESCRITURA_S, TimeUnit.SECONDS)
+            .build()
     }
 
     private val okHttpClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
-            .addInterceptor(authInterceptor)
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
+        clienteBase.newBuilder()
+            .addInterceptor(AutorizacionInterceptor())
+            .authenticator(RenovadorTokenAuthenticator())
             .build()
     }
 
-    val clienteRetrofit: Retrofit by lazy {
+    private fun construirRetrofit(cliente: OkHttpClient): Retrofit =
         Retrofit.Builder()
             .baseUrl(URL_BASE)
-            .client(okHttpClient)
+            .client(cliente)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
-    }
+
+    val clienteRetrofit: Retrofit by lazy { construirRetrofit(okHttpClient) }
+    private val retrofitSinSesion: Retrofit by lazy { construirRetrofit(clienteBase) }
+
+    /** Solo para GestorSesion (refresh y logout). */
+    val authApiSinSesion: AuthApi by lazy { retrofitSinSesion.create(AuthApi::class.java) }
 
     // Servicios API expuestos
     val authApi: AuthApi by lazy { clienteRetrofit.create(AuthApi::class.java) }

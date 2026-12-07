@@ -26,6 +26,7 @@ class PreferenciasSesion(private val context: Context) {
         val ACCESS_TOKEN = stringPreferencesKey("access_token")
         val TOKEN_TYPE = stringPreferencesKey("token_type")
         val FAENA_ID = longPreferencesKey("faena_id")
+        val REFRESH_TOKEN = stringPreferencesKey("refresh_token")
     }
 
     val sesionActiva: Flow<Boolean> = context.dataStore.data
@@ -43,6 +44,7 @@ class PreferenciasSesion(private val context: Context) {
             ?: return@map null
         // Una sesión guardada antes de este cambio no tiene ID: obliga a iniciar sesión de nuevo
         val trabajadorId = prefs[TRABAJADOR_ID] ?: return@map null
+        val refreshToken = prefs[REFRESH_TOKEN] ?: return@map null
         SesionUsuario(
             correo = prefs[CORREO].orEmpty(),
             nombre = prefs[NOMBRE].orEmpty(),
@@ -50,7 +52,8 @@ class PreferenciasSesion(private val context: Context) {
             trabajadorId = trabajadorId,
             accessToken = accessToken,
             tokenType = prefs[TOKEN_TYPE] ?: "Bearer",
-            faenaId = prefs[FAENA_ID]
+            faenaId = prefs[FAENA_ID],
+            refreshToken = refreshToken
         )
     }
 
@@ -62,6 +65,7 @@ class PreferenciasSesion(private val context: Context) {
             prefs[ROL] = sesion.rol.name
             prefs[TRABAJADOR_ID] = sesion.trabajadorId
             sesion.accessToken?.let { prefs[ACCESS_TOKEN] = it } ?: prefs.remove(ACCESS_TOKEN)
+            sesion.refreshToken?.let { prefs[REFRESH_TOKEN] = it } ?: prefs.remove(REFRESH_TOKEN)
             prefs[TOKEN_TYPE] = sesion.tokenType
             sesion.faenaId?.let { prefs[FAENA_ID] = it } ?: prefs.remove(FAENA_ID)
         }

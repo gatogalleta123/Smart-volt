@@ -20,10 +20,10 @@ data class FormularioFaenaApi(
 
 interface AdminApi {
     @GET("api/admin/perfil")
-    suspend fun perfil(@Query("adminId") adminId: Long): DatosAdmin
+    suspend fun perfil(): DatosAdmin
 
     @GET("api/admin/inicio")
-    suspend fun inicio(@Query("adminId") adminId: Long): ResumenInicioAdmin
+    suspend fun inicio(): ResumenInicioAdmin
 
     @GET("api/admin/asistencia/hoy")
     suspend fun asistenciaHoy(@Query("faenaId") faenaId: Long): AsistenciaDia
@@ -47,16 +47,12 @@ interface AdminApi {
     suspend fun solicitudes(): List<SolicitudCorreccion>
 
     @POST("api/admin/solicitudes/{id}/aprobar")
-    suspend fun aprobar(
-        @Path("id") id: Long,
-        @Query("resueltoPor") resueltoPor: String
-    ): Response<Unit>
+    suspend fun aprobar(@Path("id") id: Long): Response<Unit>
 
     @POST("api/admin/solicitudes/{id}/rechazar")
     suspend fun rechazar(
         @Path("id") id: Long,
-        @Query("motivo") motivo: String,
-        @Query("resueltoPor") resueltoPor: String
+        @Query("motivo") motivo: String
     ): Response<Unit>
 
     @GET("api/admin/usuarios")
@@ -111,8 +107,5 @@ interface AdminApi {
     suspend fun avisos(@Query("faenaId") faenaId: Long): List<AvisoAdmin>
 
     @POST("api/admin/avisos")
-    suspend fun enviarAviso(
-        @Body formulario: FormularioAviso,
-        @Query("autorNombre") autorNombre: String
-    ): Response<Unit>
+    suspend fun enviarAviso(@Body formulario: FormularioAviso): Response<Unit>
 }
