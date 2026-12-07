@@ -179,6 +179,12 @@
         <!-- DEPENDENCIAS PARA PRUEBAS -->
         <!-- ================================================== -->
 
+        <!-- Base de datos en memoria SOLO para pruebas (perfil test) -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
         <!-- Herramientas para realizar pruebas relacionadas con Actuator -->
         <!-- scope test: solo se utiliza durante las pruebas -->
         <dependency>

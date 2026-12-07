@@ -72,11 +72,7 @@ public class MarcaAsistenciaController {
             @Min(value = 1, message = "El mes debe estar entre 1 y 12.")
             @Max(value = 12, message = "El mes debe estar entre 1 y 12.") Integer mes,
             @AuthenticationPrincipal TokenClaims claims) {
-        YearMonth actual = YearMonth.now(reloj);
-        return ResponseEntity.ok(asistenciaService.obtenerMarcasDelMes(
-                claims.trabajadorId(),
-                anio != null ? anio : actual.getYear(),
-                mes != null ? mes : actual.getMonthValue()));
+        return ResponseEntity.ok(marcasDelMes(claims.trabajadorId(), anio, mes));
     }
 
     // 5. Historial de un trabajador: él mismo, su supervisor (misma faena) o un administrador
@@ -88,19 +84,20 @@ public class MarcaAsistenciaController {
         return ResponseEntity.ok(asistenciaService.obtenerMarcasPorTrabajador(trabajadorId));
     }
 
-    // 6. Marcas de un trabajador por año y mes (mismas reglas que el historial)
+    // 6. Marcas de un trabajador por año y mes (mismas reglas que el historial).
+    //    Si no se indican, se usa el mes actual en hora de Chile (ya no hay año/mes fijos).
     @GetMapping("/marcas/trabajador/{trabajadorId}/mes")
     @PreAuthorize("@autorizacion.puedeVerTrabajador(authentication, #trabajadorId)")
     public ResponseEntity<List<MarcaAsistenciaResponse>> obtenerMarcasDelMes(
             @PathVariable
             @Positive(message = "El ID del trabajador debe ser un número positivo.") Long trabajadorId,
-            @RequestParam(defaultValue = "2026")
+            @RequestParam(required = false)
             @Min(value = 2000, message = "El año debe estar entre 2000 y 2100.")
-            @Max(value = 2100, message = "El año debe estar entre 2000 y 2100.") int anio,
-            @RequestParam(defaultValue = "10")
+            @Max(value = 2100, message = "El año debe estar entre 2000 y 2100.") Integer anio,
+            @RequestParam(required = false)
             @Min(value = 1, message = "El mes debe estar entre 1 y 12.")
-            @Max(value = 12, message = "El mes debe estar entre 1 y 12.") int mes) {
-        return ResponseEntity.ok(asistenciaService.obtenerMarcasDelMes(trabajadorId, anio, mes));
+            @Max(value = 12, message = "El mes debe estar entre 1 y 12.") Integer mes) {
+        return ResponseEntity.ok(marcasDelMes(trabajadorId, anio, mes));
     }
 
     // 7. Consultar una marca por UUID: su dueño, el supervisor de su faena o un administrador
@@ -111,5 +108,14 @@ public class MarcaAsistenciaController {
             @Pattern(regexp = RegistrarMarcaRequest.UUID_REGEX, message = "El ID de la marca debe ser un UUID válido.")
             String id) {
         return ResponseEntity.ok(asistenciaService.obtenerPorId(id));
+    }
+
+    /** Año y mes omitidos se completan con el mes actual (hora de Chile). */
+    private List<MarcaAsistenciaResponse> marcasDelMes(Long trabajadorId, Integer anio, Integer mes) {
+        YearMonth actual = YearMonth.now(reloj);
+        return asistenciaService.obtenerMarcasDelMes(
+                trabajadorId,
+                anio != null ? anio : actual.getYear(),
+                mes != null ? mes : actual.getMonthValue());
     }
 }
