@@ -40,9 +40,9 @@ class MarcaRepositoryTest {
         creadoEn = 1_764_750_000_000L
     )
 
-    private fun exito(id: String = "a") = Response.success(
+    private fun exito() = Response.success(
         MarcaAsistenciaResponse(
-            id = id,
+            id = "a",
             trabajadorId = 7L,
             nombreTrabajador = "Trabajador",
             tipo = TipoMarca.ENTRADA,
@@ -85,37 +85,17 @@ class MarcaRepositoryTest {
     }
 
     @Test
-    fun `sincroniza un lote y conserva el estado calculado por el servidor`() = runTest {
-        val lote = slot<List<RegistrarMarcaRequest>>()
+    fun `envia la marca y conserva el estado calculado por el servidor`() = runTest {
+        val enviados = mutableListOf<RegistrarMarcaRequest>()
         coEvery { dao.pendientesDeSincronizar() } returns listOf(entidad("a"), entidad("b"))
-        coEvery { api.sincronizarLote(capture(lote)) } returns Response.success(
-            listOf(exito("a").body()!!, exito("b").body()!!)
-        )
+        coEvery { api.registrarMarca(capture(enviados)) } returns exito()
 
         val resultado = repositorio().sincronizarPendientes()
 
         assertEquals(2, resultado.enviadas)
-        assertEquals(listOf("a", "b"), lote.captured.map { it.id })
-        coVerify(exactly = 1) { api.sincronizarLote(any()) }
-        coVerify(exactly = 0) { api.registrarMarca(any()) }
+        assertEquals(listOf("a", "b"), enviados.map { it.id })
         coVerify { dao.marcarComoSincronizada("a", EstadoMarca.VALIDADA) }
         coVerify { dao.marcarComoSincronizada("b", EstadoMarca.VALIDADA) }
-    }
-
-    @Test
-    fun `lote rechazado conserva todas las marcas pendientes`() = runTest {
-        coEvery { dao.pendientesDeSincronizar() } returns listOf(entidad("a"), entidad("b"))
-        coEvery { api.sincronizarLote(any()) } returns mockk {
-            every { isSuccessful } returns false
-            every { code() } returns 422
-        }
-
-        val resultado = repositorio().sincronizarPendientes()
-
-        assertEquals(0, resultado.enviadas)
-        assertEquals(2, resultado.rechazadas)
-        assertEquals(422, resultado.codigoHttp)
-        coVerify(exactly = 0) { dao.marcarComoSincronizada(any(), any()) }
     }
 
     @Test
