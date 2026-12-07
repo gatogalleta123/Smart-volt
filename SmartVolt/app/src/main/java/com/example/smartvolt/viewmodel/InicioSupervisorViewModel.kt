@@ -24,9 +24,6 @@ data class InicioSupervisorUiState(
     val resumen: ResumenAsistencia? = null,
     val personalConEntrada: List<TrabajadorFaena> = emptyList(),
     val error: String? = null,
-    val guardando: Boolean = false,
-    val registroGuardado: Boolean = false,
-    val errorAlGuardar: String? = null
 )
 
 class InicioSupervisorViewModel(
@@ -70,22 +67,4 @@ class InicioSupervisorViewModel(
         }
     }
 
-    fun guardarRegistro() {
-        if (_estado.value.guardando) return
-        _estado.update { it.copy(guardando = true) }
-        viewModelScope.launch {
-            try {
-                asistenciaRepository.guardarRegistroDelDia(fechaHoyIso())
-                _estado.update { it.copy(guardando = false, registroGuardado = true) }
-            } catch (e: ErrorDeDatosException) {
-                _estado.update {
-                    it.copy(guardando = false, errorAlGuardar = e.message ?: "No se pudo guardar el registro")
-                }
-            }
-        }
-    }
-
-    fun cerrarAvisoGuardado() = _estado.update { it.copy(registroGuardado = false) }
-
-    fun cerrarErrorAlGuardar() = _estado.update { it.copy(errorAlGuardar = null) }
 }

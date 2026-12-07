@@ -22,7 +22,6 @@ import androidx.navigation.navArgument
 import com.example.smartvolt.model.navigation.DestinosSupervisor
 import com.example.smartvolt.model.navigation.destinosInferioresSupervisor
 import com.example.smartvolt.model.navigation.rutasConBarraSupervisor
-import com.example.smartvolt.ui.components.marcaje.PantallaEscanerQr
 import com.example.smartvolt.ui.components.navegacion.BarraNavegacionSmartVolt
 import com.example.smartvolt.ui.components.navegacion.ItemNavegacion
 import androidx.compose.runtime.getValue
@@ -54,7 +53,7 @@ fun SupervisorContainerView(onCerrarSesion: () -> Unit = {}) {
         navController.navigate(ruta) { launchSingleTop = true }
     }
 
-    val abrirEscaner = { abrir(DestinosSupervisor.EscanerQr.ruta) }
+    val abrirQr = { abrir(DestinosSupervisor.QrFaena.ruta) }
     val abrirDetalleTrabajador: (String) -> Unit = { id ->
         abrir(DestinosSupervisor.DetalleTrabajador.crearRuta(id))
     }
@@ -123,23 +122,18 @@ fun SupervisorContainerView(onCerrarSesion: () -> Unit = {}) {
                     onTrabajadorClick = abrirDetalleTrabajador
                 )
             }
-            composable(DestinosSupervisor.EscanerQr.ruta) {
-                PantallaEscanerQr(onVolver = volver)
-            }
             composable(DestinosSupervisor.Inferior.Inicio.ruta) {
                 InicioSupervisorView(
                     onIrAAsistencia = { irAPestana(DestinosSupervisor.Inferior.Asistencia.ruta) },
-                    onVerTodoElPersonal = { irAPestana(DestinosSupervisor.Inferior.Personal.ruta) },
                     onTrabajadorClick = abrirDetalleTrabajador,
                     onMenuClick = abrirPerfil,
-                    onEscanearQr = abrirEscaner
+                    onEscanearQr = abrirQr
                 )
             }
-            composable(DestinosSupervisor.Inferior.Personal.ruta) {
-                PersonalView(
-                    onTrabajadorClick = abrirDetalleTrabajador,
-                    onMenuClick = abrirPerfil,
-                    onEscanearQr = abrirEscaner
+            composable(DestinosSupervisor.Inferior.Solicitudes.ruta) {
+                RevisionesPendientesView(
+                    onVolver = { irAPestana(DestinosSupervisor.Inferior.Inicio.ruta) },
+                    onRevisarTrabajador = abrirDetalleTrabajador
                 )
             }
             composable(DestinosSupervisor.Inferior.Asistencia.ruta) {
@@ -148,14 +142,17 @@ fun SupervisorContainerView(onCerrarSesion: () -> Unit = {}) {
                     onRevisionesPendientes = { abrir(DestinosSupervisor.RevisionesPendientes.ruta) },
                     onVerHistorial = { abrir(DestinosSupervisor.Historial.ruta) },
                     onMenuClick = abrirPerfil,
-                    onEscanearQr = abrirEscaner
+                    onEscanearQr = abrirQr
                 )
             }
             composable(DestinosSupervisor.Inferior.Avisos.ruta) {
-                NotificacionesView(
+                AvisosSupervisorView(
                     onMenuClick = abrirPerfil,
-                    onEscanearQr = abrirEscaner
+                    onEscanearQr = abrirQr
                 )
+            }
+            composable(DestinosSupervisor.QrFaena.ruta) {
+                PantallaQrFaena(onVolver = volver)
             }
         }
     }
@@ -169,4 +166,3 @@ fun SupervisorContainerView(onCerrarSesion: () -> Unit = {}) {
         )
     }
 }
-

@@ -81,6 +81,7 @@ fun MarcajeView(
     val ubicacion by viewModel.ubicacion.collectAsState()
     val foto by viewModel.foto.collectAsState()
     val horaMarca by viewModel.horaMarca.collectAsState()
+    val estadoSincronizacion by viewModel.estadoSincronizacion.collectAsState()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val conectado = rememberInternetConnection()
@@ -213,6 +214,7 @@ fun MarcajeView(
             if (!camaraLista) lanzadorPermisoCamara.launch(Manifest.permission.CAMERA)
         },
         ubicacion = ubicacion,
+        mensajeSincronizacion = estadoSincronizacion,
         onPerfilClick = onPerfilClick
     )
 
@@ -259,6 +261,7 @@ fun MarcajeContent(
     onGpsClick: () -> Unit = {},
     onCamaraClick: () -> Unit = {},
     ubicacion: LecturaUbicacion? = null,
+    mensajeSincronizacion: String? = null,
     onPerfilClick: () -> Unit = {}
 ) {
     val sinConexion = !estaConectado
@@ -298,6 +301,16 @@ fun MarcajeContent(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             EstadoConexionCard(estaConectado = estaConectado)
+            mensajeSincronizacion?.let { mensaje ->
+                Text(
+                    text = mensaje,
+                    color = if (
+                        mensaje.startsWith("No se pudo") ||
+                        mensaje.startsWith("El servidor") ||
+                        mensaje.startsWith("Tu sesión")
+                    ) com.example.smartvolt.ui.theme.Error else com.example.smartvolt.ui.theme.TextoSecundario
+                )
+            }
             // La alerta se reabre cada vez que llega una lectura nueva
             var alertaVisible by remember(ubicacion) { mutableStateOf(true) }
             AlertaAnomaliaUbicacion(
@@ -407,7 +420,7 @@ private fun horaActual(): String =
     SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
 
 private fun fechaActual(): String =
-    SimpleDateFormat("d 'de' MMMM", Locale("es")).format(Date())
+    SimpleDateFormat("d 'de' MMMM", Locale.forLanguageTag("es")).format(Date())
 
 private fun siguienteTipoMarca(ultimaMarca: TipoMarca?): TipoMarca = when (ultimaMarca) {
     TipoMarca.ENTRADA -> TipoMarca.ENTRADA_COLACION

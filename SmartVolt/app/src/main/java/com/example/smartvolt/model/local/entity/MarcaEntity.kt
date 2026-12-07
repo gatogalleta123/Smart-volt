@@ -3,6 +3,7 @@ package com.example.smartvolt.model.local.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import androidx.room.ColumnInfo
 import com.example.smartvolt.model.domain.EstadoMarca
 import com.example.smartvolt.model.domain.RegistroMarca
 import com.example.smartvolt.model.domain.TipoMarca
@@ -20,7 +21,12 @@ data class MarcaEntity(
     val ubicacionFaena: String,
     val estado: EstadoMarca,
     val sincronizada: Boolean,
-    val creadoEn: Long
+    val creadoEn: Long,
+    val latitud: Double? = null,
+    val longitud: Double? = null,
+    val precisionMetros: Float? = null,
+    @ColumnInfo(defaultValue = "0")
+    val esSimulada: Boolean = false
 )
 
 // Conversión entre el modelo de dominio y la entidad de base de datos

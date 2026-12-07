@@ -66,12 +66,6 @@ class RemoteAsistenciaSupervisorRepository(
         }
     }
 
-    override suspend fun guardarRegistroDelDia(fechaIso: String) {
-        throw ErrorDeDatosException(
-            "El servidor todavía no ofrece un endpoint para guardar el registro diario."
-        )
-    }
-
     override suspend fun obtenerResumenPeriodo(
         desdeIso: String,
         hastaIso: String

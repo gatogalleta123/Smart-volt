@@ -24,7 +24,7 @@ import com.example.smartvolt.ui.theme.SmartVoltTheme
 import com.example.smartvolt.ui.theme.TextoSobreAzul
 import com.example.smartvolt.ui.util.fechaCabecera
 
-/** Encabezado de las pantallas del supervisor: menú, saludo con fecha y lector QR. */
+/** Encabezado de las pantallas del supervisor: menú, saludo con fecha y acceso al QR de faena. */
 @Composable
 fun HeaderSupervisor(
     nombre: String,
@@ -68,7 +68,7 @@ fun HeaderSupervisor(
         IconButton(onClick = onQrClick) {
             Icon(
                 imageVector = Icons.Outlined.QrCodeScanner,
-                contentDescription = "Escanear código QR",
+                contentDescription = "Mostrar código QR de la faena",
                 tint = TextoSobreAzul,
                 modifier = Modifier.size(36.dp)
             )

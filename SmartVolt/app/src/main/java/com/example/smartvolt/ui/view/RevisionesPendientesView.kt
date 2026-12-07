@@ -87,7 +87,7 @@ fun RevisionesPendientesContent(
             .fillMaxSize()
             .background(FondoPrincipal)
     ) {
-        EncabezadoConVolver(titulo = "Revisiones pendientes", onVolver = onVolver)
+        EncabezadoConVolver(titulo = "Solicitudes", onVolver = onVolver)
 
         when {
             estado.cargando && estado.incidencias.isEmpty() ->

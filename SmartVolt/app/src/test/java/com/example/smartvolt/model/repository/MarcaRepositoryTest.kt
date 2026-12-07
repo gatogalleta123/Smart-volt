@@ -19,14 +19,15 @@ import org.junit.Test
 import retrofit2.Response
 import java.io.IOException
 import io.mockk.every
+import java.time.LocalDateTime
 
 class MarcaRepositoryTest {
 
     private val dao = mockk<MarcaDao>(relaxUnitFun = true)
     private val api = mockk<AsistenciaApiService>()
 
-    private fun repositorio(trabajadorId: Long? = 2L) =
-        MarcaRepository(dao = dao, obtenerTrabajadorId = { trabajadorId }, api = api)
+    private fun repositorio(haySesion: Boolean = true) =
+        MarcaRepository(dao = dao, haySesion = { haySesion }, api = api)
 
     private fun entidad(id: String) = MarcaEntity(
         id = id,
@@ -39,7 +40,23 @@ class MarcaRepositoryTest {
         creadoEn = 1_764_750_000_000L
     )
 
-    private fun exito() = Response.success<MarcaAsistenciaResponse>(null)
+    private fun exito() = Response.success(
+        MarcaAsistenciaResponse(
+            id = "a",
+            trabajadorId = 7L,
+            nombreTrabajador = "Trabajador",
+            tipo = TipoMarca.ENTRADA,
+            tipoDisplay = "Entrada",
+            estado = EstadoMarca.VALIDADA,
+            fechaHora = LocalDateTime.now().toString(),
+            ubicacionFaena = "Faena Los Aromos",
+            latitud = null,
+            longitud = null,
+            precisionMetros = null,
+            esSimulada = false,
+            creadoEn = LocalDateTime.now().toString()
+        )
+    )
 
     /** Respuesta rechazada por el servidor (HTTP 500), simulada sin depender de OkHttp. */
     private fun errorHttp500() = mockk<Response<MarcaAsistenciaResponse>> {
@@ -49,7 +66,7 @@ class MarcaRepositoryTest {
 
     @Test
     fun `sin sesion no consulta ni envia marcas`() = runTest {
-        val resultado = repositorio(trabajadorId = null).sincronizarPendientes()
+        val resultado = repositorio(haySesion = false).sincronizarPendientes()
 
         assertTrue(resultado.sinSesion)
         coVerify(exactly = 0) { dao.pendientesDeSincronizar() }
@@ -68,15 +85,15 @@ class MarcaRepositoryTest {
     }
 
     @Test
-    fun `envia con el id de la sesion y marca como sincronizadas`() = runTest {
+    fun `envia la marca y conserva el estado calculado por el servidor`() = runTest {
         val enviados = mutableListOf<RegistrarMarcaRequest>()
         coEvery { dao.pendientesDeSincronizar() } returns listOf(entidad("a"), entidad("b"))
         coEvery { api.registrarMarca(capture(enviados)) } returns exito()
 
-        val resultado = repositorio(trabajadorId = 7L).sincronizarPendientes()
+        val resultado = repositorio().sincronizarPendientes()
 
         assertEquals(2, resultado.enviadas)
-        assertEquals(listOf(7L, 7L), enviados.map { it.trabajadorId })
+        assertEquals(listOf("a", "b"), enviados.map { it.id })
         coVerify { dao.marcarComoSincronizada("a", EstadoMarca.VALIDADA) }
         coVerify { dao.marcarComoSincronizada("b", EstadoMarca.VALIDADA) }
     }
@@ -90,6 +107,17 @@ class MarcaRepositoryTest {
         assertEquals(0, resultado.enviadas)
         assertEquals(1, resultado.rechazadas)
         assertEquals(500, resultado.codigoHttp)
+        coVerify(exactly = 0) { dao.marcarComoSincronizada(any(), any()) }
+    }
+
+    @Test
+    fun `respuesta exitosa sin cuerpo no marca asistencia como sincronizada`() = runTest {
+        coEvery { dao.pendientesDeSincronizar() } returns listOf(entidad("a"))
+        coEvery { api.registrarMarca(any()) } returns Response.success<MarcaAsistenciaResponse>(null)
+
+        val resultado = repositorio().sincronizarPendientes()
+
+        assertTrue(resultado.respuestaInesperada)
         coVerify(exactly = 0) { dao.marcarComoSincronizada(any(), any()) }
     }
 

@@ -7,5 +7,6 @@ data class ResultadoSincronizacion(
     /** Código HTTP de la última respuesta rechazada por el servidor, si hubo. */
     val codigoHttp: Int? = null,
     val sinConexion: Boolean = false,
-    val sinSesion: Boolean = false
+    val sinSesion: Boolean = false,
+    val respuestaInesperada: Boolean = false
 )

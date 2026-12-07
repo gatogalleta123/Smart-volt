@@ -7,10 +7,7 @@ import com.example.smartvolt.model.repository.supervisor.PersonalRepository
 import com.example.smartvolt.model.repository.supervisor.SupervisorRepository
 import com.example.smartvolt.model.repository.supervisor.mock.DatosMockSupervisor
 import com.example.smartvolt.testutil.MainDispatcherRule
-import io.mockk.Runs
 import io.mockk.coEvery
-import io.mockk.coVerify
-import io.mockk.just
 import io.mockk.mockk
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -69,41 +66,6 @@ class InicioSupervisorViewModelTest {
 
         assertEquals("Sin conexión", vm.estado.value.error)
         assertFalse(vm.estado.value.cargando)
-    }
-
-    @Test
-    fun `guardar el registro activa y luego cierra el aviso`() = runTest {
-        stubsExitosos()
-        coEvery { asistenciaRepo.guardarRegistroDelDia(any()) } just Runs
-        val vm = viewModel()
-        advanceUntilIdle()
-
-        vm.guardarRegistro()
-        advanceUntilIdle()
-
-        assertTrue(vm.estado.value.registroGuardado)
-        assertFalse(vm.estado.value.guardando)
-        coVerify { asistenciaRepo.guardarRegistroDelDia(DatosMockSupervisor.FECHA_HOY) }
-
-        vm.cerrarAvisoGuardado()
-        assertFalse(vm.estado.value.registroGuardado)
-    }
-
-    @Test
-    fun `un fallo al guardar informa el error y se puede cerrar`() = runTest {
-        stubsExitosos()
-        coEvery { asistenciaRepo.guardarRegistroDelDia(any()) } throws ErrorDeDatosException("No se pudo guardar")
-        val vm = viewModel()
-        advanceUntilIdle()
-
-        vm.guardarRegistro()
-        advanceUntilIdle()
-
-        assertEquals("No se pudo guardar", vm.estado.value.errorAlGuardar)
-        assertFalse(vm.estado.value.guardando)
-
-        vm.cerrarErrorAlGuardar()
-        assertEquals(null, vm.estado.value.errorAlGuardar)
     }
 
     @Test

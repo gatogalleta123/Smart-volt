@@ -26,7 +26,6 @@ interface PersonalRepository {
 
 interface AsistenciaSupervisorRepository {
     suspend fun obtenerResumenDelDia(fechaIso: String): ResumenAsistencia
-    suspend fun guardarRegistroDelDia(fechaIso: String)
     suspend fun obtenerResumenPeriodo(desdeIso: String, hastaIso: String): ResumenPeriodo
     /** Estado de cada día del mes (clave = día 1..31). Los días sin dato no aparecen. */
     suspend fun obtenerEstadosCalendario(anio: Int, mes: Int): Map<Int, EstadoDiaAsistencia>

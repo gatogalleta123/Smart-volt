@@ -15,6 +15,9 @@ interface MarcaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertar(marca: MarcaEntity)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertarTodas(marcas: List<MarcaEntity>)
+
     @Query("SELECT * FROM marcas ORDER BY creadoEn DESC")
     fun observarTodas(): Flow<List<MarcaEntity>>
 

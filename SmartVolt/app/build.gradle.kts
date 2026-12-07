@@ -79,6 +79,7 @@ dependencies {
     // Retrofit y convertidor Gson para API REST
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+    implementation("com.google.zxing:core:3.5.3")
 
     implementation("androidx.preference:preference-ktx:1.2.1")
     //Librería de mapas OpenStreetMap para Android

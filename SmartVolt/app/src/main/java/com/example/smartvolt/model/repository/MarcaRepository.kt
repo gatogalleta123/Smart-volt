@@ -9,15 +9,20 @@ import com.example.smartvolt.model.local.entity.toEntity
 import com.example.smartvolt.model.local.entity.toModel
 import com.example.smartvolt.model.remote.RetrofitClient
 import com.example.smartvolt.model.remote.api.AsistenciaApiService
+import com.example.smartvolt.model.remote.dto.MarcaAsistenciaResponse
 import com.example.smartvolt.model.remote.dto.RegistrarMarcaRequest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.io.IOException
-import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import java.time.LocalDateTime
+import java.time.DateTimeException
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.TimeZone
 
 /**
  * @param haySesion indica si hay una sesión activa (la identidad la pone el servidor desde el JWT).
@@ -37,7 +42,11 @@ class MarcaRepository(
         tipo: TipoMarca,
         hora: String,
         fecha: String,
-        ubicacionFaena: String
+        ubicacionFaena: String,
+        latitud: Double? = null,
+        longitud: Double? = null,
+        precisionMetros: Float? = null,
+        esSimulada: Boolean = false
     ): RegistroMarca {
         val marca = RegistroMarca(
             id = UUID.randomUUID().toString(),
@@ -47,13 +56,20 @@ class MarcaRepository(
             ubicacionFaena = ubicacionFaena,
             estado = EstadoMarca.PENDIENTE
         )
-        dao.insertar(marca.toEntity(sincronizada = false, creadoEn = System.currentTimeMillis()))
+        dao.insertar(
+            marca.toEntity(sincronizada = false, creadoEn = System.currentTimeMillis()).copy(
+                latitud = latitud,
+                longitud = longitud,
+                precisionMetros = precisionMetros,
+                esSimulada = esSimulada
+            )
+        )
         return marca
     }
 
     /** Retorna el flujo de marcas del mes en curso (del 1 al último día del mes). */
     fun observarMarcasDelMes(): Flow<List<RegistroMarca>> {
-        val inicio = Calendar.getInstance().apply {
+        val inicio = Calendar.getInstance(TimeZone.getTimeZone(ZONA_CHILE), Locale.US).apply {
             set(Calendar.DAY_OF_MONTH, 1)
             set(Calendar.HOUR_OF_DAY, 0)
             set(Calendar.MINUTE, 0)
@@ -67,15 +83,6 @@ class MarcaRepository(
     }
 
     /**
-     * Envía las marcas pendientes al backend con el ID del trabajador de la sesión
-     * y las marca como sincronizadas. Devuelve cuántas se enviaron.
-     * Sin sesión no envía nada. Si falla la red, la marca sigue pendiente para reintentar.
-     */
-    /**
-     * Envía las marcas pendientes con el ID de la sesión. No lanza por fallos de red ni de
-     * servidor: los informa en el resultado. Las marcas fallidas siguen pendientes en Room.
-     */
-    /**
      * Envía las marcas pendientes. No lanza por fallos de red ni de servidor: los informa en el
      * resultado. Las marcas fallidas siguen pendientes en Room.
      */
@@ -84,7 +91,6 @@ class MarcaRepository(
         val pendientes = dao.pendientesDeSincronizar()
         if (pendientes.isEmpty()) return ResultadoSincronizacion()
 
-        val formatoFecha = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
         var enviadas = 0
         var rechazadas = 0
         var ultimoCodigo: Int? = null
@@ -96,14 +102,27 @@ class MarcaRepository(
                         id = entity.id,
                         tipo = entity.tipo,
                         estado = EstadoMarca.PENDIENTE,
-                        fechaHora = formatoFecha.format(Date(entity.creadoEn)),
-                        ubicacionFaena = entity.ubicacionFaena
+                        fechaHora = FECHA_HORA_FORMATO.format(
+                            Date(entity.creadoEn).toInstant().atZone(ZONA_CHILE).toLocalDateTime()
+                        ),
+                        ubicacionFaena = entity.ubicacionFaena,
+                        latitud = entity.latitud,
+                        longitud = entity.longitud,
+                        precisionMetros = entity.precisionMetros,
+                        esSimulada = entity.esSimulada
                     )
                 )
                 when {
                     respuesta.isSuccessful -> {
                         // El estado lo decide el servidor (geocerca, precisión, ubicación simulada)
-                        val estadoServidor = respuesta.body()?.estado ?: EstadoMarca.PENDIENTE
+                        val cuerpo = respuesta.body()
+                            ?: return ResultadoSincronizacion(
+                                enviadas = enviadas,
+                                rechazadas = rechazadas + 1,
+                                codigoHttp = respuesta.code(),
+                                respuestaInesperada = true
+                            )
+                        val estadoServidor = cuerpo.estado
                         dao.marcarComoSincronizada(entity.id, estadoServidor)
                         enviadas++
                     }
@@ -121,5 +140,48 @@ class MarcaRepository(
             }
         }
         return ResultadoSincronizacion(enviadas, rechazadas, ultimoCodigo)
+    }
+
+    suspend fun actualizarDesdeBackend(anio: Int, mes: Int) {
+        val respuesta = api.obtenerMisMarcasDelMes(anio, mes)
+        if (!respuesta.isSuccessful) {
+            throw IOException("El servidor rechazó la consulta de marcas (HTTP ${respuesta.code()}).")
+        }
+        val marcas = respuesta.body()
+            ?: throw IOException("El servidor devolvió una lista de marcas vacía.")
+        dao.insertarTodas(marcas.map { it.toEntity() })
+    }
+
+    private fun MarcaAsistenciaResponse.toEntity(): MarcaEntity {
+        val marcaFechaHora = try {
+            LocalDateTime.parse(fechaHora)
+        } catch (e: DateTimeException) {
+            throw IOException("El servidor devolvió una fecha de asistencia inválida.", e)
+        }
+        val instant = marcaFechaHora.atZone(ZONA_CHILE).toInstant()
+        val hora = marcaFechaHora.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm", Locale.US))
+        val fecha = marcaFechaHora.toLocalDate().format(FECHA_DISPLAY_FORMATO)
+        return MarcaEntity(
+            id = id,
+            tipo = tipo,
+            hora = hora,
+            fecha = fecha,
+            ubicacionFaena = ubicacionFaena,
+            estado = estado,
+            sincronizada = true,
+            creadoEn = instant.toEpochMilli(),
+            latitud = latitud,
+            longitud = longitud,
+            precisionMetros = precisionMetros,
+            esSimulada = esSimulada
+        )
+    }
+
+    private companion object {
+        val ZONA_CHILE: ZoneId = ZoneId.of("America/Santiago")
+        val FECHA_HORA_FORMATO: DateTimeFormatter =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
+        val FECHA_DISPLAY_FORMATO: DateTimeFormatter =
+            DateTimeFormatter.ofPattern("d 'de' MMMM", Locale.forLanguageTag("es"))
     }
 }

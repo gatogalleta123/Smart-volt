@@ -29,10 +29,6 @@ class MockAsistenciaSupervisorRepository : AsistenciaSupervisorRepository {
         )
     }
 
-    override suspend fun guardarRegistroDelDia(fechaIso: String) {
-        delay(DatosMockSupervisor.LATENCIA_MS)
-    }
-
     /** Mock: devuelve el período de ejemplo (15 trabajadores x 3 días = 45 jornadas). */
     override suspend fun obtenerResumenPeriodo(desdeIso: String, hastaIso: String): ResumenPeriodo {
         delay(DatosMockSupervisor.LATENCIA_MS)
